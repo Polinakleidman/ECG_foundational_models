@@ -43,6 +43,13 @@ case $DATASET in
   ptbxl_super) D="--data $DATASET_DIR/ptb-xl/records500 --fs-data 500 --finetune-dataset ptbxl_super";;
   ptbxl_sub)   D="--data $DATASET_DIR/ptb-xl/records500 --fs-data 500 --finetune-dataset ptbxl_sub";;
   ptbxl_all)   D="--data $DATASET_DIR/ptb-xl/records500 --fs-data 500 --finetune-dataset ptbxl_all";;
+  harm6_ptbxl|chagas_ptbxl) D="--data $DATASET_DIR/ptb-xl/records500 --fs-data 500 --finetune-dataset $DATASET";;
+  harm6_code15|chagas_code15) D="--data $DATASET_DIR/code15 --fs-data 400 --finetune-dataset $DATASET";;
+  harm6_code_test) D="--data $DATASET_DIR/code_test --fs-data 400 --finetune-dataset $DATASET";;
+  harm6_chapman|harm6_sph|harm6_cpsc2018|harm6_cpsc_extra|harm6_georgia|harm6_ningbo)
+               D="--data $DATASET_DIR/${DATASET#harm6_} --fs-data 500 --finetune-dataset $DATASET";;
+  chagas_samitrop) D="--data $DATASET_DIR/samitrop --fs-data 400 --finetune-dataset $DATASET";;
+  acs_chongqing) D="--data $DATASET_DIR/chongqing --fs-data 500 --finetune-dataset $DATASET";;
   *) echo "unknown dataset $DATASET"; exit 1;;
 esac
 

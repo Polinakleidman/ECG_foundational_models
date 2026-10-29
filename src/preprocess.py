@@ -39,7 +39,7 @@ DATASETS = {
 def run(name: str, raw: Path, out: Path) -> None:
     sub_raw, sub_out, fs, prep = DATASETS[name]
     data_path, target = raw / sub_raw, out / sub_out
-    if (target / "memmap.npy").exists():
+    if (target / "memmap_meta.npz").exists() or (target / "memmap.npy").exists():
         print(f"[{name}] memmap exists, skipping"); return
     target.mkdir(parents=True, exist_ok=True)
     print(f"[{name}] prepare from {data_path} -> {target}", flush=True)
