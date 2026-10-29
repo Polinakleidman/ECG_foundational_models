@@ -17,7 +17,7 @@ export PIP_CACHE_DIR=/l/users/polina.kleidman/tools/pipcache
 [ -d $ENV ] || $MM create -y -q -p $ENV -c conda-forge python=3.13 pip unzip
 $MM run -p $ENV pip install -q --upgrade pip
 $MM run -p $ENV pip install -q torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1
-$MM run -p $ENV pip install -q -r $ROOT/cluster/requirements-pip.txt 2>&1 | tail -20
+$MM run -p $ENV pip install -q -r $ROOT/cluster/requirements-pip.txt
 $MM run -p $ENV pip install -q gdown
 echo "=== smoke test"
 $MM run -p $ENV python - <<'EOF'
