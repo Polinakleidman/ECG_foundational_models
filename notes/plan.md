@@ -30,7 +30,7 @@ Implementation: add `harm6_<dataset>` cases to `main_lite_ecg.py` (num_classes=6
 5. Calibration (ECE, reliability curves) + subgroup AUROC by sex and age bins from exported predictions (`src/analysis/`).
 
 ## Dataset facts learned
-- Chongqing ACS: `CSV/train.csv` has 17,960 ECGs from 17,018 patients with labels (STEMI 1,442; NSTEMI 1,235; UA 6,213; OMI 1,151; AMI 2,679; plus PCI/CTO/culprit-vessel columns); `CSV/test.csv` (1,995) has NO labels → make our own patient-level split from train.csv. Signals: `ECG_row_data` (.dat) and `ECG_median_data` (.med).
+- Chongqing ACS (Sci Data 2026, figshare CC0): raw ECGs are WFDB pairs (.dat + .hea) in `ECG_row_data`, 10 s, 500 Hz, 12 leads (paper lists I, II, III, aVL, aVR, aVF, V1-V6; check .hea), single device (Mecg-300). `.med` = MedEx median beat, 12 x 500 int16 interleaved. Labels from discharge diagnosis + angiography. `CSV/train.csv` has 17,960 ECGs from 17,018 patients with labels (STEMI 1,442; NSTEMI 1,235; UA 6,213; OMI 1,151; AMI 2,679; plus PCI/CTO/culprit-vessel columns); `CSV/test.csv` (1,995) has NO labels → make our own patient-level split from train.csv. Signals: `ECG_row_data` (.dat) and `ECG_median_data` (.med).
 - SaMi-Trop: 1,631 ECGs, all Chagas-positive (exams.csv: age, is_male, normal_ecg, death, timey). CODE-15%: 345,779 ECGs, exams.csv has the 6 labels + patient_id + trace_file.
 - CinC-2021 download: ~4 files/s per 24 threads → Ningbo (~70k files) takes hours.
 
