@@ -14,7 +14,6 @@ MM=/l/users/polina.kleidman/tools/bin/micromamba
 ENV=/l/users/polina.kleidman/envs/lightning3
 export MAMBA_ROOT_PREFIX=/l/users/polina.kleidman/tools/mamba
 export PIP_CACHE_DIR=/l/users/polina.kleidman/tools/pipcache
-nvidia-smi | head -4
 [ -d $ENV ] || $MM create -y -q -p $ENV -c conda-forge python=3.13 pip unzip
 $MM run -p $ENV pip install -q --upgrade pip
 $MM run -p $ENV pip install -q torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1
