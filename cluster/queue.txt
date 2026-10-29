@@ -1,2 +1,0 @@
-s4 harm6_ptbxl finetuning_linear
-net1d harm6_ptbxl finetuning_linear

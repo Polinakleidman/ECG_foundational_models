@@ -5,3 +5,5 @@ outputs/
 *.pyc
 __pycache__/
 .DS_Store
+cluster/queue.txt
+cluster/queue.done
