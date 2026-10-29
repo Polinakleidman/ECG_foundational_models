@@ -26,7 +26,7 @@ eval "$(sed -n '/^case \$DATASET in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
 eval "$(sed -n '/^case \$MODEL in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
 MM=/l/users/polina.kleidman/tools/bin/micromamba; ENV=/l/users/polina.kleidman/envs/lightning3
 export MAMBA_ROOT_PREFIX=/l/users/polina.kleidman/tools/mamba
-module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda-12.0}; export PYKEOPS_BUILD_DIR=/l/users/polina.kleidman/tools/pykeops_build
+module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda-12.0}; export PYKEOPS_BUILD_DIR=/l/users/polina.kleidman/tools/pykeops_build; export S4_CAUCHY=naive
 cd $ROOT/ecg-fm-benchmarking/code
 $MM run -p $ENV python main_lite.py $D $M \
   --epochs 100 --modality ecg --lr 0.001 --batch-size 64 \

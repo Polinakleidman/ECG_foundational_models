@@ -36,8 +36,38 @@ SETUP_NEW = ('        if _tasks.resolve(self.hparams.finetune_dataset) is not No
              '            df_mapped["label"] = df_mapped["label"].apply(lambda x: multihot_encode(x, len(lbl_itos)))')
 
 
+S4_OLD = 'def cauchy_conj(v, z, w):\n    """ Pykeops version """'
+S4_NEW = '''def cauchy_conj_naive(v, z, w):  # >>> extra-tasks patch
+    """Pure-torch equivalent of the pykeops cauchy_conj: sum_j v_j/(z-w_j) + conj(v_j)/(z-conj(w_j)).
+    Used when S4_CAUCHY=naive (pykeops JIT cannot link on the cluster). Sizes here are tiny (N=8, L<=600)."""
+    v, z, w = _broadcast_dims(v, z, w)
+    v2, w2 = _conj(v), _conj(w)
+    return (v2.unsqueeze(-1) / (z.unsqueeze(-2) - w2.unsqueeze(-1))).sum(dim=-2)
+
+
+def cauchy_conj(v, z, w):
+    import os
+    if os.environ.get("S4_CAUCHY", "") == "naive":
+        return cauchy_conj_naive(v, z, w)
+    return cauchy_conj_keops(v, z, w)
+
+
+def cauchy_conj_keops(v, z, w):
+    """ Pykeops version """'''
+
+
+def patch_s4(code_dir: Path):
+    p = code_dir / "clinical_ts" / "models" / "s42.py"
+    subprocess.run(["git", "-C", str(code_dir), "checkout", "--", str(p.relative_to(code_dir))], check=True)
+    s = p.read_text()
+    assert S4_OLD in s, "s42.py anchor not found"
+    p.write_text(s.replace(S4_OLD, S4_NEW, 1))
+    print("patched:", p)
+
+
 def main(path):
     p = Path(path)
+    patch_s4(p.parent)
     subprocess.run(["git", "-C", str(p.parent), "checkout", "--", p.name], check=True)  # restore pristine upstream
     s = p.read_text()
     assert INIT_OLD in s and SETUP_OLD in s, "upstream file changed; patch anchors not found"
