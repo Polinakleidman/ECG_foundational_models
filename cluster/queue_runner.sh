@@ -10,11 +10,15 @@ while true; do
   line=$(grep -vE '^\s*(#|$)' $Q | head -1)
   if [ -n "$line" ] && [ "$n" -lt "$MAXJ" ]; then
     set -- $line
-    run=$ROOT/outputs/$3/${1}_${2}_s${4:-0}
+    if [ "$1" = "eval" ]; then   # eval MODEL TRAIN_DS EVAL_DS MODE [SEED]  -> cross-domain eval-only
+      shift; run=$ROOT/outputs/xdomain/$4/${1}_${2}__${3}_s${5:-0}; script=$ROOT/cluster/eval_bench.sh; name=x_${1}_${3}
+    else
+      run=$ROOT/outputs/$3/${1}_${2}_s${4:-0}; script=$ROOT/cluster/run_bench.sh; name=${1}_${2}_${3:0:4}
+    fi
     if ls $run/predictions/*/agg/*.npz >/dev/null 2>&1; then
       echo "$(date +%H:%M) skip done: $line"
     else
-      out=$(sbatch --job-name=${1}_${2}_${3:0:4} $ROOT/cluster/run_bench.sh $line 2>&1)
+      out=$(sbatch --job-name=$name $script "$@" 2>&1)
       echo "$(date +%H:%M) $out <- $line"
       case "$out" in *Submitted*) ;; *) sleep 120; continue;; esac
     fi

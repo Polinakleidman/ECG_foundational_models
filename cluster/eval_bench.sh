@@ -21,9 +21,7 @@ RUN=$ROOT/outputs/xdomain/$EVAL_MODE/${MODEL}_${TRAIN_DS}__${EVAL_DS}_s${SEED}
 mkdir -p $RUN/outputs $RUN/predictions
 echo "xeval: $MODEL trained on $TRAIN_DS -> eval on $EVAL_DS ($EVAL_MODE, seed $SEED); ckpt=$CKPT -> $RUN"
 # reuse run_bench.sh's dataset/model argument tables by sourcing its case blocks
-export MODEL DATASET=$EVAL_DS
-eval "$(sed -n '/^case \$DATASET in/,/^esac/p' $ROOT/cluster/run_bench.sh | sed 's/^case \$DATASET in/case "$DATASET" in/')"
-DATASET_DIR=$ROOT/data/proc; CHECKPOINTS_DIR=$ROOT/checkpoints
+DATASET=$EVAL_DS; DATASET_DIR=$ROOT/data/proc; CHECKPOINTS_DIR=$ROOT/checkpoints
 eval "$(sed -n '/^case \$DATASET in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
 eval "$(sed -n '/^case \$MODEL in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
 MM=/l/users/polina.kleidman/tools/bin/micromamba; ENV=/l/users/polina.kleidman/envs/lightning3
