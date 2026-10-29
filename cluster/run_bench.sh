@@ -1,0 +1,67 @@
+#!/bin/bash
+#SBATCH --job-name=bench
+#SBATCH --partition=cscc-gpu-p
+#SBATCH --qos=cscc-gpu-qos
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=48G
+#SBATCH --time=12:00:00
+#SBATCH --output=/l/users/polina.kleidman/ecg-fm-ood/logs/bench_%j.out
+# One benchmark run. Usage:
+#   sbatch cluster/run_bench.sh MODEL DATASET EVAL_MODE [SEED] [EXTRA ARGS...]
+# MODEL: s4 net1d cpc ecg_founder ecg_jepa_multiblock st_mem merl_resnet ecgfm_ked hubert_ecg_base
+# DATASET: ptbxl_all ptbxl_sub ptbxl_super ptb chapman ningbo sph cpsc2018 cpsc_extra georgia code15_diag code_test
+# EVAL_MODE: finetuning_linear frozen linear
+# Mirrors upstream run.sh (same hyperparameters: lr 1e-3, batch 64, 100 epochs).
+set -uo pipefail
+MODEL=$1; DATASET=$2; EVAL_MODE=$3; SEED=${4:-0}; shift 4 2>/dev/null || shift $#
+EXTRA="$*"
+
+ROOT=/l/users/polina.kleidman/ecg-fm-ood
+BASE_DIR=$ROOT/ecg-fm-benchmarking
+CHECKPOINTS_DIR=$ROOT/checkpoints
+DATASET_DIR=$ROOT/data/proc
+MM=/l/users/polina.kleidman/tools/bin/micromamba
+ENV=/l/users/polina.kleidman/envs/lightning3
+export MAMBA_ROOT_PREFIX=/l/users/polina.kleidman/tools/mamba
+export PYTHONHASHSEED=$SEED
+
+RUN=$ROOT/outputs/$EVAL_MODE/${MODEL}_${DATASET}_s${SEED}
+mkdir -p $RUN/outputs $RUN/predictions
+echo "run: $MODEL $DATASET $EVAL_MODE seed=$SEED extra=[$EXTRA] -> $RUN"
+
+case $DATASET in
+  ptb)         D="--data $DATASET_DIR/ptb --fs-data 1000 --finetune-dataset ptb";;
+  ningbo)      D="--data $DATASET_DIR/ningbo --fs-data 500 --finetune-dataset ningbo";;
+  cpsc2018)    D="--data $DATASET_DIR/cpsc2018 --fs-data 500 --finetune-dataset cpsc2018";;
+  cpsc_extra)  D="--data $DATASET_DIR/cpsc_extra --fs-data 500 --finetune-dataset cpsc_extra";;
+  georgia)     D="--data $DATASET_DIR/georgia --fs-data 500 --finetune-dataset georgia";;
+  chapman)     D="--data $DATASET_DIR/chapman --fs-data 500 --finetune-dataset chapman";;
+  sph)         D="--data $DATASET_DIR/sph --fs-data 500 --finetune-dataset sph";;
+  code15_diag) D="--data $DATASET_DIR/code15 --fs-data 400 --finetune-dataset code15_diag";;
+  code_test)   D="--data $DATASET_DIR/code_test --fs-data 400 --finetune-dataset code_test";;
+  ptbxl_super) D="--data $DATASET_DIR/ptb-xl/records500 --fs-data 500 --finetune-dataset ptbxl_super";;
+  ptbxl_sub)   D="--data $DATASET_DIR/ptb-xl/records500 --fs-data 500 --finetune-dataset ptbxl_sub";;
+  ptbxl_all)   D="--data $DATASET_DIR/ptb-xl/records500 --fs-data 500 --finetune-dataset ptbxl_all";;
+  *) echo "unknown dataset $DATASET"; exit 1;;
+esac
+
+case $MODEL in
+  ecg_founder)         M="--architecture ecg_founder --input-size 2.5 --fs-model 500 --input-channels 12 --pretrained $CHECKPOINTS_DIR/ecg_founder/12_lead_ECGFounder.pth";;
+  ecg_jepa_multiblock) M="--architecture ecg_jepa --input-size 10 --fs-model 250 --input-channels 8 --pretrained $CHECKPOINTS_DIR/ecg_jepa/multiblock_epoch100.pth";;
+  st_mem)              M="--architecture st_mem --input-size 2.4 --fs-model 250 --input-channels 12 --pretrained $CHECKPOINTS_DIR/st_mem/st_mem_vit_base_full.pth";;
+  merl_resnet)         M="--architecture merl --merl-backbone resnet --input-size 2.5 --fs-model 500 --input-channels 12 --pretrained $CHECKPOINTS_DIR/merl/res18_best_encoder.pth";;
+  ecgfm_ked)           M="--architecture ecgfm_ked --input-size 10 --fs-model 500 --input-channels 12 --pretrained $CHECKPOINTS_DIR/ecgfm_ked/best_valid_all_increase_with_augment_epoch_3.pt";;
+  s4)                  M="--architecture s4 --input-size 2.5 --fs-model 100 --input-channels 12 --s4-n 8 --s4-h 512 --s4-layers 4 --precision 32";;
+  net1d)               M="--architecture net1d --input-size 2.5 --fs-model 500 --input-channels 12";;
+  cpc)                 M="--architecture cpc --input-size 2.5 --fs-model 240 --input-channels 12 --precision 32 --pretrained $CHECKPOINTS_DIR/cpc/config_last_11597276_ckpt.yaml";;
+  hubert_ecg_base)     M="--architecture hubert_ecg --input-size 5 --fs-model 100 --input-channels 12 --pretrained $CHECKPOINTS_DIR/hubert_ecg/hubert_ecg_base.safetensors";;
+  *) echo "unknown model $MODEL"; exit 1;;
+esac
+
+cd $BASE_DIR/code
+$MM run -p $ENV python main_lite.py $D $M \
+  --epochs 100 --modality ecg --lr 0.001 --batch-size 64 \
+  --finetune --eval-mode $EVAL_MODE \
+  --output-path $RUN/outputs --prediction-path $RUN/predictions --export-predictions $EXTRA
+echo "EXIT $?"
