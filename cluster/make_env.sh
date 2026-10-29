@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=ecg-env
 #SBATCH --partition=cscc-gpu-p
-#SBATCH --qos=gpu-debug-qos
+#SBATCH --qos=cscc-gpu-qos
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
