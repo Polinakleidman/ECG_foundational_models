@@ -37,26 +37,26 @@ def finish(df, target, fs):
 
 
 def prepare_samitrop():
-    """SaMi-Trop: exams.zip -> exams.hdf5 ('tracings' N x 4096 x 12, 'exam_id'), 400 Hz. All Chagas-positive. Eval only."""
+    """SaMi-Trop: exams.hdf5 has only 'tracings' (1631 x 4096 x 12, 400 Hz); row order == exams.csv order
+    (same convention as the Challenge-2025 prepare_samitrop_data.py). All Chagas-positive. Eval only."""
     src, target = RAW / "samitrop", OUT / "samitrop"
-    if (target / "memmap.npy").exists():
+    if (target / "memmap_meta.npz").exists():
         print("[samitrop] exists"); return
     target.mkdir(parents=True, exist_ok=True)
-    meta = pd.read_csv(src / "exams.csv").set_index("exam_id")
+    meta = pd.read_csv(src / "exams.csv")
     rows = []
-    for h5 in sorted(src.glob("*.hdf5")):
-        with h5py.File(h5, "r") as f:
-            ids, tr = f["exam_id"][:], f["tracings"]
-            for k, eid in enumerate(ids):
-                sig = tr[k].astype(np.float32)  # (4096, 12)
-                data = resample_data(sigbufs=sig, channel_stoi=channel_stoi_canonical, channel_labels=CODE_LEADS,
-                                     fs=400, target_fs=400, channels=12)
-                fn = f"{int(eid)}.npy"; np.save(target / fn, data)
-                m = meta.loc[int(eid)] if int(eid) in meta.index else None
-                rows.append({"data": Path(fn), "exam_id": int(eid), "label": [0], "chagas": 1,
-                             "age": float(m["age"]) if m is not None else np.nan,
-                             "sex": ("male" if m["is_male"] else "female") if m is not None else "unknown",
-                             "dataset": "samitrop", "strat_fold": 0})
+    with h5py.File(src / "exams.hdf5", "r") as f:
+        tr = f["tracings"]
+        assert len(tr) == len(meta), (len(tr), len(meta))
+        for k in range(len(tr)):
+            m = meta.iloc[k]
+            sig = tr[k].astype(np.float32)  # (4096, 12)
+            data = resample_data(sigbufs=sig, channel_stoi=channel_stoi_canonical, channel_labels=CODE_LEADS,
+                                 fs=400, target_fs=400, channels=12)
+            fn = f"{int(m['exam_id'])}.npy"; np.save(target / fn, data)
+            rows.append({"data": Path(fn), "exam_id": int(m["exam_id"]), "label": [0], "chagas": 1,
+                         "age": float(m["age"]), "sex": "male" if bool(m["is_male"]) else "female",
+                         "dataset": "samitrop", "strat_fold": 0})
     df = pd.DataFrame(rows)
     finish(df, target, fs=400)
 
@@ -65,17 +65,20 @@ def prepare_chongqing(strat_folds=10):
     """Chongqing ACS: WFDB records in ECG_row_data (.dat/.hea), 500 Hz, 10 s; labels from CSV/train.csv (test.csv has none)."""
     import wfdb
     src, target = RAW / "chongqing_acs", OUT / "chongqing"
-    if (target / "memmap.npy").exists():
+    if (target / "memmap_meta.npz").exists():
         print("[chongqing] exists"); return
     target.mkdir(parents=True, exist_ok=True)
     meta = pd.read_csv(next(src.rglob("train.csv")))
     recdir = {p.stem: p for p in src.rglob("*.hea")}
-    rows = []
+    rows, bad = [], []
     for _, r in meta.iterrows():
         stem = Path(r["ecg_row_record"]).stem
         if stem not in recdir:
             continue
-        sig, hdr = wfdb.rdsamp(str(recdir[stem].with_suffix("")))
+        try:
+            sig, hdr = wfdb.rdsamp(str(recdir[stem].with_suffix("")))
+        except Exception as e:  # a few records may be corrupt; skip and report
+            bad.append((stem, repr(e)[:80])); continue
         data = resample_data(sigbufs=sig.astype(np.float32), channel_stoi=channel_stoi_canonical,
                              channel_labels=[s.lower() for s in hdr["sig_name"]], fs=hdr["fs"], target_fs=500, channels=12)
         fn = f"{stem}.npy"; np.save(target / fn, data)
@@ -83,6 +86,7 @@ def prepare_chongqing(strat_folds=10):
                "sex": "male" if int(r["gender"]) == 1 else "female", "dataset": "chongqing"}
         row.update({k: int(r[k]) for k in ACS})
         rows.append(row)
+    print(f"[chongqing] skipped {len(bad)} unreadable records: {bad[:5]}", flush=True)
     df = pd.DataFrame(rows)
     df["label"] = df[ACS].values.tolist()
     # patient-level stratified folds on the ACS labels
