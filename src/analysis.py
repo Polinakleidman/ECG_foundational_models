@@ -1,0 +1,142 @@
+"""Post-hoc analysis of exported benchmark predictions.
+
+Each run exports `predictions/<finetune_dataset>_version_<v>/agg/test_0_epoch_<e>_agg.npz`
+with `preds` (N x C sigmoid-free logits? -> we apply sigmoid if outside [0,1]), `targs` (N x C), `lbl_itos`.
+The N test rows are, in order, the rows of df_memmap.pkl with strat_fold == max (after the upstream
+per-dataset row filters), so metadata (age, sex) can be attached by replaying that selection.
+
+CLI:
+  python src/analysis.py run_dir [--proc data/proc/ptb-xl/records500 --dataset ptbxl] [--out results.json]
+"""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import roc_auc_score, average_precision_score
+
+
+# ----------------------------------------------------------------------------- metrics
+def _sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+
+def to_prob(preds):
+    preds = np.asarray(preds, dtype=np.float64)
+    return preds if (preds.min() >= 0 and preds.max() <= 1) else _sigmoid(preds)
+
+
+def macro_auroc(y, p, labels=None):
+    aucs = {}
+    for i in range(y.shape[1]):
+        if 0 < y[:, i].sum() < len(y):
+            aucs[labels[i] if labels is not None else i] = roc_auc_score(y[:, i], p[:, i])
+    return float(np.mean(list(aucs.values()))) if aucs else float("nan"), aucs
+
+
+def macro_auprc(y, p):
+    v = [average_precision_score(y[:, i], p[:, i]) for i in range(y.shape[1]) if 0 < y[:, i].sum() < len(y)]
+    return float(np.mean(v)) if v else float("nan")
+
+
+def ece(y, p, n_bins=15):
+    """Expected calibration error, pooled over all (sample, label) pairs."""
+    y, p = y.ravel(), p.ravel()
+    bins = np.linspace(0, 1, n_bins + 1)
+    idx = np.clip(np.digitize(p, bins) - 1, 0, n_bins - 1)
+    e = 0.0
+    for b in range(n_bins):
+        m = idx == b
+        if m.any():
+            e += m.mean() * abs(y[m].mean() - p[m].mean())
+    return float(e)
+
+
+def reliability(y, p, n_bins=15):
+    y, p = y.ravel(), p.ravel()
+    bins = np.linspace(0, 1, n_bins + 1)
+    idx = np.clip(np.digitize(p, bins) - 1, 0, n_bins - 1)
+    rows = []
+    for b in range(n_bins):
+        m = idx == b
+        rows.append({"bin": b, "conf": float(p[m].mean()) if m.any() else None,
+                     "acc": float(y[m].mean()) if m.any() else None, "n": int(m.sum())})
+    return rows
+
+
+def bootstrap_ci(fn, y, p, n=1000, seed=0):
+    rng = np.random.default_rng(seed)
+    vals = []
+    for _ in range(n):
+        i = rng.integers(0, len(y), len(y))
+        vals.append(fn(y[i], p[i]))
+    return float(np.nanpercentile(vals, 2.5)), float(np.nanpercentile(vals, 97.5))
+
+
+# ----------------------------------------------------------------------------- loading
+def latest_npz(run_dir: Path):
+    files = sorted(run_dir.glob("predictions/*/agg/test_0_epoch_*_agg.npz"))
+    if not files:
+        raise FileNotFoundError(f"no exported predictions under {run_dir}")
+    return files[-1]
+
+
+def load_run(run_dir: Path):
+    z = np.load(latest_npz(run_dir), allow_pickle=True)
+    return to_prob(z["preds"]), np.asarray(z["targs"], dtype=np.float64), [str(s) for s in z["lbl_itos"]]
+
+
+def test_metadata(proc_dir: Path, dataset: str):
+    """Replay the upstream test-split selection to get age/sex per test row (same order as preds)."""
+    df = pd.read_pickle(proc_dir / "df_memmap.pkl")
+    min_len = {"cpsc2018": 5000, "cpsc_extra": 5000, "georgia": 5000, "ningbo": 5000, "code15": 4000, "code_test": 4000}
+    if dataset in min_len and "data_length" in df.columns:
+        df = df[df["data_length"] >= min_len[dataset]]
+    if dataset == "code15":
+        df = df[df.strat_fold >= 0]
+    df = df[df.strat_fold == df.strat_fold.max()].copy()
+    out = pd.DataFrame(index=range(len(df)))
+    out["age"] = pd.to_numeric(df["age"].values, errors="coerce") if "age" in df else np.nan
+    sex = df["sex"].astype(str).str.lower().values if "sex" in df else np.array(["unknown"] * len(df))
+    out["sex"] = np.where(np.isin(sex, ["m", "male", "true", "1"]), "male",
+                          np.where(np.isin(sex, ["f", "female", "false", "0"]), "female", "unknown"))
+    out["age_bin"] = pd.cut(out["age"], [0, 40, 60, 80, 200], labels=["<40", "40-60", "60-80", ">80"]).astype(str)
+    return out
+
+
+# ----------------------------------------------------------------------------- main
+def analyse(run_dir: Path, proc_dir: Path | None, dataset: str | None, n_boot=1000):
+    p, y, labels = load_run(run_dir)
+    m_auc, per_label = macro_auroc(y, p, labels)
+    res = {"run": str(run_dir), "n_test": int(len(y)), "labels": labels,
+           "macro_auroc": m_auc, "macro_auroc_ci": bootstrap_ci(lambda a, b: macro_auroc(a, b)[0], y, p, n_boot),
+           "macro_auprc": macro_auprc(y, p), "ece": ece(y, p), "per_label_auroc": per_label,
+           "reliability": reliability(y, p)}
+    if proc_dir is not None and dataset is not None:
+        meta = test_metadata(proc_dir, dataset)
+        if len(meta) != len(y):
+            res["subgroup_warning"] = f"metadata rows {len(meta)} != predictions {len(y)}; subgroup analysis skipped"
+        else:
+            sub = {}
+            for col in ["sex", "age_bin"]:
+                for g, idx in meta.groupby(col).indices.items():
+                    if len(idx) >= 50:
+                        sub[f"{col}={g}"] = {"n": int(len(idx)), "macro_auroc": macro_auroc(y[idx], p[idx])[0],
+                                             "ece": ece(y[idx], p[idx])}
+            res["subgroups"] = sub
+    return res
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("run_dir", type=Path)
+    ap.add_argument("--proc", type=Path, default=None)
+    ap.add_argument("--dataset", default=None)
+    ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--n-boot", type=int, default=1000)
+    a = ap.parse_args()
+    r = analyse(a.run_dir, a.proc, a.dataset, a.n_boot)
+    txt = json.dumps(r, indent=1, default=float)
+    (a.out or (a.run_dir / "analysis.json")).write_text(txt)
+    print({k: v for k, v in r.items() if k not in ("reliability", "per_label_auroc")})
