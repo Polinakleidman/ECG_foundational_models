@@ -1,0 +1,29 @@
+# Results log
+
+Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), 95% bootstrap CI where computed. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026.
+
+## Reproduction (in-distribution, finetuning_linear)
+
+| Model | Dataset | Paper | Ours (seed 0) | 95% CI | Notes |
+|---|---|---|---|---|---|
+| Net-1D | PTB-XL (all, 71) | 0.929 | 0.9295 | 0.919–0.938 | job 352028; training diverged at epoch 60 (val AUROC 0.5 → NaNs), best ckpt = epoch 9 |
+
+Paper reference values (finetuning, macro-AUROC):
+
+| Dataset | ECGFounder | ECG-JEPA | ECG-FM | ECG-CPC | S4 | Net1D |
+|---|---|---|---|---|---|---|
+| PTB-XL (all) | 0.934 | 0.940 | 0.927 | 0.949 | 0.941 | 0.929 |
+| PTB-XL (super) | 0.935 | 0.921 | 0.916 | 0.934 | 0.932 | 0.924 |
+| PTB-XL (sub) | 0.943 | 0.935 | 0.932 | 0.940 | 0.938 | 0.926 |
+| CODE-15% | 0.987 | 0.991 | 0.986 | 0.989 | 0.990 | 0.983 |
+| Chapman | 0.968 | 0.972 | 0.956 | 0.962 | 0.963 | 0.953 |
+| SPH | 0.983 | 0.980 | 0.966 | 0.981 | 0.981 | 0.967 |
+| Georgia | 0.920 | 0.918 | 0.912 | 0.913 | 0.903 | 0.884 |
+| CPSC2018 | 0.966 | 0.974 | 0.972 | 0.969 | 0.962 | 0.949 |
+| CPSC-Extra | 0.906 | 0.897 | 0.862 | 0.898 | 0.852 | 0.818 |
+| Ningbo | 0.974 | 0.973 | 0.971 | 0.973 | 0.972 | 0.968 |
+
+Frozen (paper): PTB-XL (all) ECGFounder 0.927, ECG-JEPA 0.934, ECG-FM 0.884, ECG-CPC 0.931, S4 0.941, Net1D 0.929.
+
+## Subgroups / calibration (Net-1D, PTB-XL all)
+sex: female 0.933 (n=1132), male 0.924 (n=1066); age <40 0.898, 40-60 0.935, 60-80 0.925, >80 0.894. Pooled ECE 0.002 (dominated by negatives in 71-label multi-hot → switch to per-label / positive-weighted ECE).
