@@ -7,6 +7,7 @@ Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), 95% boo
 | Model | Dataset | Paper | Ours (seed 0) | 95% CI | Notes |
 |---|---|---|---|---|---|
 | Net-1D | PTB-XL (all, 71) | 0.929 | 0.9295 | 0.919–0.938 | job 352028; training diverged at epoch 60 (val AUROC 0.5 → NaNs), best ckpt = epoch 9 |
+| Net-1D | PTB-XL (super, 5) | 0.924 | 0.9237 | – | job 352030 |
 
 Paper reference values (finetuning, macro-AUROC):
 
