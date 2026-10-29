@@ -41,3 +41,4 @@ Implementation: add `harm6_<dataset>` cases to `main_lite_ecg.py` (num_classes=6
 
 ## Log
 - 2026-10-29: proposal PDF written; cluster probed; download job 351750 and env job 351755 submitted.
+- 2026-10-29 (later): env fixes: `setuptools<80` (fastai needs pkg_resources), `pykeops==2.3 keopscore==2.3` + `module load nvidia/cuda/12.0` (S4 cauchy kernel; without it `NameError: Genred`). QoS limits found: 4 submitted GPU jobs per user (cscc-gpu-qos), 3 running CPU jobs. Queue runner on login node (`cluster/queue_runner.sh`, pid in logs/runner.pid) feeds `cluster/queue.txt`. CPC checkpoint yaml `trainer.pretrained` must point to the real ckpt path. SPH `records.tar.gz` is a plain tar. Chongqing WFDB headers: 500 Hz, 5000 samples, gain 1000/mV, leads I II III aVR aVL aVF V1-V6. Net-1D on PTB-XL reaches val AUROC 0.926 by epoch 9.
