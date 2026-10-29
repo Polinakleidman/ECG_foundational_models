@@ -25,6 +25,8 @@ MM=/l/users/polina.kleidman/tools/bin/micromamba
 ENV=/l/users/polina.kleidman/envs/lightning3
 export MAMBA_ROOT_PREFIX=/l/users/polina.kleidman/tools/mamba
 export PYTHONHASHSEED=$SEED
+# CUDA toolkit for pykeops (S4 cauchy kernel) runtime compilation
+module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda/12.0}; export PYKEOPS_BUILD_DIR=/l/users/polina.kleidman/tools/pykeops_build; mkdir -p $PYKEOPS_BUILD_DIR
 
 RUN=$ROOT/outputs/$EVAL_MODE/${MODEL}_${DATASET}_s${SEED}
 mkdir -p $RUN/outputs $RUN/predictions
