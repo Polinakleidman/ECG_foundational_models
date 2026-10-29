@@ -75,7 +75,7 @@ for a in 8360408 8360405 8360414 8360411 8361860 8378291; do figshare_article $a
 cd chapman; [ -d ECGData ] || unzip -q -o ECGData.zip; cd $RAW
 log "SPH"
 for a in 19738468 17912444 17912507 17912441 17914088; do figshare_article $a sph; done
-cd sph; for z in *.zip; do unzip -q -o "$z"; done 2>/dev/null; cd $RAW
+cd sph; [ -d records ] || tar xzf records.tar.gz; cd $RAW
 log "Chongqing ACS 2026"
 figshare_article 29925314 chongqing_acs
 cd chongqing_acs; for z in *.zip; do unzip -q -o "$z"; done; cd $RAW
