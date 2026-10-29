@@ -11,14 +11,14 @@
 ## Harmonized 6-label vocabulary (= CODE-15% label set)
 | Label | PTB-XL scp | CODE-15% / CODE-test | CinC-2021 SNOMED (CPSC, CPSC-Extra, Georgia, Ningbo) | Chapman (Diagnostics.xlsx) | SPH (AHA) |
 |---|---|---|---|---|---|
-| 1AVB | 1AVB | 1dAVb | 270492004 | Beat: 1AVB | TBD from dictionary |
-| RBBB | CRBBB | RBBB | 59118001, 713427006 (complete) | Beat: RBBB | TBD |
-| LBBB | CLBBB | LBBB | 164909002 | Beat: LBBB | TBD |
-| SBRAD | SBRAD | SB | 426177001 | Rhythm: SB | TBD |
-| AFIB | AFIB | AF | 164889003 | Rhythm: AFIB | TBD |
-| STACH | STACH | ST | 427084000 | Rhythm: ST | TBD |
+| 1AVB | 1AVB | 1dAVb | 270492004 | Beat: 1AVB | 82 Prolonged PR interval |
+| RBBB | CRBBB | RBBB | 59118001, 713427006 (complete) | Beat: RBBB | 106 (105 = incomplete, excluded) |
+| LBBB | CLBBB | LBBB | 164909002 | Beat: LBBB | 104 |
+| SBRAD | SBRAD | SB | 426177001 | Rhythm: SB | 22 |
+| AFIB | AFIB | AF | 164889003 | Rhythm: AFIB | 50 |
+| STACH | STACH | ST | 427084000 | Rhythm: ST | 21 |
 
-Open questions: incomplete RBBB/LBBB (713426002 / 251120003) → exclude (not in CODE definition). PTB-XL likelihood threshold: benchmark uses all scp keys regardless of likelihood → keep for comparability. Verify SPH AHA codes against the "diagnostic statement dictionary" article once downloaded.
+Open questions: incomplete RBBB/LBBB (713426002 / 251120003) → exclude (not in CODE definition). PTB-XL likelihood threshold: benchmark uses all scp keys regardless of likelihood → keep for comparability. SPH codes verified against code.csv (2026-10-29). Implemented in `src/harm6.py`; upstream patched by `src/patch_upstream.py`.
 
 Implementation: add `harm6_<dataset>` cases to `main_lite_ecg.py` (num_classes=6) that map the dataset's label column to the 6-vector; keep everything else identical to the paper.
 
@@ -28,6 +28,11 @@ Implementation: add `harm6_<dataset>` cases to `main_lite_ecg.py` (num_classes=6
 3. Unseen tasks: Chongqing ACS (labels: STEMI/NSTEMI/UA/OMI/location), Chagas (CODE-15% weak labels + SaMi-Trop positives; test on SaMi-Trop hold-out + PTB-XL negatives as in the Challenge).
 4. Label efficiency under shift: train on PTB-XL harm6 subsets 1/1 … 1/128, test on CODE-15% harm6 (and in-distribution PTB-XL for reference). Reuse `--label-ratio` + `stratified_subset`.
 5. Calibration (ECE, reliability curves) + subgroup AUROC by sex and age bins from exported predictions (`src/analysis/`).
+
+## Dataset facts learned
+- Chongqing ACS: `CSV/train.csv` has 17,960 ECGs from 17,018 patients with labels (STEMI 1,442; NSTEMI 1,235; UA 6,213; OMI 1,151; AMI 2,679; plus PCI/CTO/culprit-vessel columns); `CSV/test.csv` (1,995) has NO labels → make our own patient-level split from train.csv. Signals: `ECG_row_data` (.dat) and `ECG_median_data` (.med).
+- SaMi-Trop: 1,631 ECGs, all Chagas-positive (exams.csv: age, is_male, normal_ecg, death, timey). CODE-15%: 345,779 ECGs, exams.csv has the 6 labels + patient_id + trace_file.
+- CinC-2021 download: ~4 files/s per 24 threads → Ningbo (~70k files) takes hours.
 
 ## Cluster
 - Submit: `sbatch --partition=cscc-gpu-p --qos=cscc-gpu-qos` (12 h cap, 1-4 GPUs per node). `long`/gpu-12 is not available to this account.
