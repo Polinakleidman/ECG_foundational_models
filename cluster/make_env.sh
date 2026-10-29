@@ -28,7 +28,7 @@ print("lightning", lightning.__version__, "numpy", numpy.__version__, "pandas", 
 EOF
 echo "=== ECG-JEPA checkpoint via gdown"
 mkdir -p $ROOT/checkpoints/ecg_jepa
-[ -s $ROOT/checkpoints/ecg_jepa/multiblock_epoch100.pth ] || $MM run -p $ENV gdown --id 1gMOT4xjQQg0GZkY1iE6NuDzua4ALw00l -O $ROOT/checkpoints/ecg_jepa/multiblock_epoch100.pth
+[ -s $ROOT/checkpoints/ecg_jepa/multiblock_epoch100.pth ] || $MM run -p $ENV gdown 1gMOT4xjQQg0GZkY1iE6NuDzua4ALw00l -O $ROOT/checkpoints/ecg_jepa/multiblock_epoch100.pth
 ls -la $ROOT/checkpoints/ecg_jepa
 echo "=== import benchmark code"
 cd $ROOT/ecg-fm-benchmarking/code && $MM run -p $ENV python -c "import clinical_ts; from clinical_ts.utils.ecg_utils import prepare_data_ptb_xl; print('benchmark import ok')"
