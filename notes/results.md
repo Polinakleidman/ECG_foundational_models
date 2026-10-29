@@ -28,3 +28,6 @@ Frozen (paper): PTB-XL (all) ECGFounder 0.927, ECG-JEPA 0.934, ECG-FM 0.884, ECG
 
 ## Subgroups / calibration (Net-1D, PTB-XL all)
 sex: female 0.933 (n=1132), male 0.924 (n=1066); age <40 0.898, 40-60 0.935, 60-80 0.925, >80 0.894. Pooled ECE 0.002 (dominated by negatives in 71-label multi-hot → switch to per-label / positive-weighted ECE).
+
+## Pipeline checks
+- eval-only smoke test (job 352136): Net-1D best ckpt trained on ptbxl_all re-evaluated on ptbxl_all via `cluster/eval_bench.sh` → 0.92951 agg (training run reported 0.92952). Cross-domain path validated.

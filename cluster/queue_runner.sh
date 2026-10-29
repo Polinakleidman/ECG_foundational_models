@@ -1,37 +1,70 @@
 #!/bin/bash
-# Keeps at most MAXJ benchmark jobs in the Slurm queue (QoS cscc-gpu-qos allows 4 submitted jobs per user).
-# Reads jobs from cluster/queue.txt (one per line: MODEL DATASET EVAL_MODE [SEED] [EXTRA...]); submitted lines are
-# moved to cluster/queue.done. Runs on the login node:  nohup bash cluster/queue_runner.sh > logs/queue_runner.log 2>&1 &
+# Keeps at most MAXJ benchmark jobs in the Slurm GPU queue (QoS cscc-gpu-qos: 4 submitted / 2 running per user).
+# Reads cluster/queue.txt, one job per line:
+#   MODEL DATASET EVAL_MODE [SEED]                 -> cluster/run_bench.sh   (training run)
+#   eval MODEL TRAIN_DS EVAL_DS EVAL_MODE [SEED]   -> cluster/eval_bench.sh  (cross-domain eval-only)
+# The first *eligible* line is submitted and moved to cluster/queue.done. A line is eligible when its
+# preprocessed data exists and, for eval lines, the source run's best_model.ckpt exists. Finished runs are skipped.
+# Run on the login node:  setsid nohup bash cluster/queue_runner.sh >> logs/queue_runner.log 2>&1 < /dev/null &
 ROOT=/l/users/polina.kleidman/ecg-fm-ood
 Q=$ROOT/cluster/queue.txt; DONE=$ROOT/cluster/queue.done; MAXJ=${MAXJ:-4}
 touch $Q $DONE
 while true; do
   n=$(squeue -u $USER -h -p cscc-gpu-p | wc -l)
-  line=$(grep -vE '^\s*(#|$)' $Q | head -1)
-  if [ -n "$line" ] && [ "$n" -lt "$MAXJ" ]; then
-    set -- $line
-    if [ "$1" = "eval" ]; then   # eval MODEL TRAIN_DS EVAL_DS MODE [SEED]  -> cross-domain eval-only
-      shift; run=$ROOT/outputs/xdomain/$4/${1}_${2}__${3}_s${5:-0}; script=$ROOT/cluster/eval_bench.sh; name=x_${1}_${3}
-    else
-      run=$ROOT/outputs/$3/${1}_${2}_s${4:-0}; script=$ROOT/cluster/run_bench.sh; name=${1}_${2}_${3:0:4}
-    fi
-    if ls $run/predictions/*/agg/*.npz >/dev/null 2>&1; then
-      echo "$(date +%H:%M) skip done: $line"
-    else
-      out=$(sbatch --job-name=$name $script "$@" 2>&1)
-      echo "$(date +%H:%M) $out <- $line"
-      case "$out" in *Submitted*) ;; *) sleep 120; continue;; esac
-    fi
-    # pop the first non-comment line
-    python3 - "$Q" "$DONE" <<'EOF'
-import sys,re
-q,d=sys.argv[1],sys.argv[2]; lines=open(q).read().splitlines()
-for i,l in enumerate(lines):
-    if l.strip() and not l.strip().startswith('#'):
-        open(d,'a').write(l+'\n'); del lines[i]; break
-open(q,'w').write('\n'.join(lines)+('\n' if lines else ''))
+  if [ "$n" -lt "$MAXJ" ]; then
+    # python picks the first eligible line, prints "<idx>|<status>|<line>" (status: run|eval|done)
+    sel=$(python3 - "$Q" "$ROOT" <<'EOF'
+import sys, glob, os
+q, root = sys.argv[1], sys.argv[2]
+DATA = {"ptb": "ptb", "ningbo": "ningbo", "cpsc2018": "cpsc2018", "cpsc_extra": "cpsc_extra", "georgia": "georgia",
+        "chapman": "chapman", "sph": "sph", "code15_diag": "code15", "code_test": "code_test",
+        "ptbxl_super": "ptb-xl/records500", "ptbxl_sub": "ptb-xl/records500", "ptbxl_all": "ptb-xl/records500",
+        "harm6_ptbxl": "ptb-xl/records500", "chagas_ptbxl": "ptb-xl/records500", "harm6_code15": "code15",
+        "chagas_code15": "code15", "harm6_code_test": "code_test", "chagas_samitrop": "samitrop", "acs_chongqing": "chongqing"}
+for d in ["chapman", "sph", "cpsc2018", "cpsc_extra", "georgia", "ningbo"]:
+    DATA["harm6_" + d] = d
+def data_ok(ds):
+    return os.path.exists(os.path.join(root, "data/proc", DATA.get(ds, "MISSING"), "memmap_meta.npz"))
+lines = open(q).read().splitlines()
+for i, l in enumerate(lines):
+    t = l.split()
+    if not t or t[0].startswith("#"):
+        continue
+    if t[0] == "eval":
+        _, m, tr, ev, mode = t[:5]; seed = t[5] if len(t) > 5 else "0"
+        run = f"{root}/outputs/xdomain/{mode}/{m}_{tr}__{ev}_s{seed}"
+        src = f"{root}/outputs/{mode}/{m}_{tr}_s{seed}"
+        if glob.glob(run + "/predictions/*/agg/*.npz"):
+            print(f"{i}|done|{l}"); break
+        if glob.glob(src + "/outputs/version_*/best_model.ckpt") and data_ok(ev):
+            print(f"{i}|eval|{l}"); break
+    else:
+        m, ds, mode = t[:3]; seed = t[3] if len(t) > 3 else "0"
+        run = f"{root}/outputs/{mode}/{m}_{ds}_s{seed}"
+        if glob.glob(run + "/predictions/*/agg/*.npz"):
+            print(f"{i}|done|{l}"); break
+        if data_ok(ds):
+            print(f"{i}|run|{l}"); break
 EOF
-    continue
+)
+    if [ -n "$sel" ]; then
+      idx=${sel%%|*}; rest=${sel#*|}; status=${rest%%|*}; line=${rest#*|}
+      set -- $line
+      case $status in
+        done) echo "$(date +%H:%M) skip done: $line";;
+        eval) shift; out=$(sbatch --job-name=x_${1}_${3} $ROOT/cluster/eval_bench.sh "$@" 2>&1); echo "$(date +%H:%M) $out <- $line";;
+        run)  out=$(sbatch --job-name=${1}_${2}_${3:0:4} $ROOT/cluster/run_bench.sh "$@" 2>&1); echo "$(date +%H:%M) $out <- $line";;
+      esac
+      case "$status:$out" in run:*Submitted*|eval:*Submitted*|done:*)
+        python3 - "$Q" "$DONE" "$idx" <<'EOF'
+import sys
+q, d, i = sys.argv[1], sys.argv[2], int(sys.argv[3])
+lines = open(q).read().splitlines(); open(d, "a").write(lines[i] + "\n"); del lines[i]
+open(q, "w").write("\n".join(lines) + ("\n" if lines else ""))
+EOF
+        continue;;
+      esac
+    fi
   fi
   sleep 120
 done
