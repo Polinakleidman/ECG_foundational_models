@@ -65,6 +65,31 @@ def reliability(y, p, n_bins=15):
     return rows
 
 
+def per_label_ece(y, p, labels=None, n_bins=15):
+    """ECE computed separately per label and averaged (macro). Avoids the pooled ECE being dominated by the
+    overwhelming number of easy negatives in sparse multi-label targets."""
+    vals = {}
+    for j in range(y.shape[1]):
+        if y[:, j].sum() > 0:
+            vals[labels[j] if labels is not None else str(j)] = ece(y[:, j], p[:, j], n_bins)
+    return (float(np.mean(list(vals.values()))) if vals else float("nan")), vals
+
+
+def sens_spec(y, p, thr):
+    """Sensitivity / specificity of a single binary column at a fixed threshold."""
+    yhat = p >= thr
+    pos, neg = y == 1, y == 0
+    sens = float(yhat[pos].mean()) if pos.any() else float("nan")
+    spec = float((~yhat[neg]).mean()) if neg.any() else float("nan")
+    return sens, spec
+
+
+def threshold_at_specificity(y, p, target=0.9):
+    """Smallest threshold whose specificity on (y, p) is >= target (for transferring an operating point)."""
+    neg = p[y == 0]
+    return float(np.quantile(neg, target)) if len(neg) else 0.5
+
+
 def bootstrap_ci(fn, y, p, n=1000, seed=0):
     rng = np.random.default_rng(seed)
     vals = []
@@ -112,6 +137,7 @@ def analyse(run_dir: Path, proc_dir: Path | None, dataset: str | None, n_boot=10
     res = {"run": str(run_dir), "n_test": int(len(y)), "labels": labels,
            "macro_auroc": m_auc, "macro_auroc_ci": bootstrap_ci(lambda a, b: macro_auroc(a, b)[0], y, p, n_boot),
            "macro_auprc": macro_auprc(y, p), "ece": ece(y, p), "per_label_auroc": per_label,
+           "macro_ece": per_label_ece(y, p, labels)[0], "per_label_ece": per_label_ece(y, p, labels)[1],
            "reliability": reliability(y, p)}
     if proc_dir is not None and dataset is not None:
         meta = test_metadata(proc_dir, dataset)
@@ -123,7 +149,7 @@ def analyse(run_dir: Path, proc_dir: Path | None, dataset: str | None, n_boot=10
                 for g, idx in meta.groupby(col).indices.items():
                     if len(idx) >= 50:
                         sub[f"{col}={g}"] = {"n": int(len(idx)), "macro_auroc": macro_auroc(y[idx], p[idx])[0],
-                                             "ece": ece(y[idx], p[idx])}
+                                             "ece": ece(y[idx], p[idx]), "macro_ece": per_label_ece(y[idx], p[idx])[0]}
             res["subgroups"] = sub
     return res
 
