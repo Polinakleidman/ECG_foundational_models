@@ -8,6 +8,11 @@ Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), 95% boo
 |---|---|---|---|---|---|
 | Net-1D | PTB-XL (all, 71) | 0.929 | 0.9295 | 0.919–0.938 | job 352028; training diverged at epoch 60 (val AUROC 0.5 → NaNs), best ckpt = epoch 9 |
 | Net-1D | PTB-XL (super, 5) | 0.924 | 0.9237 | – | job 352030 |
+| ECGFounder | PTB-XL (all, 71) | 0.934 | 0.9343 | – | |
+| ECG-JEPA | PTB-XL (all, 71) | 0.940 | 0.9344 | – | 0.006 below paper; single seed |
+| ECGFounder | PTB-XL (super, 5) | 0.935 | 0.9355 | – | |
+
+harm6 (6 harmonized labels, PTB-XL in-distribution, finetuning_linear): Net-1D 0.982, ECGFounder 0.986, ECG-JEPA 0.985 (no paper reference; our task). S4 and Chongqing-ACS numbers: see `outputs/results.csv` once collected (maint job 354848).
 
 Paper reference values (finetuning, macro-AUROC):
 
