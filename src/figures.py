@@ -1,0 +1,116 @@
+"""Bar charts for notes/results.md from outputs/results.csv (run locally or on the cluster).
+
+python src/figures.py results.csv figures/
+"""
+import sys
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# categorical palette (fixed order, validated for CVD): blue, orange, aqua, yellow, magenta
+C = {"s4": "#2a78d6", "ecg_founder": "#eb6834", "ecg_jepa_multiblock": "#1baf7a", "net1d": "#eda100", "cpc": "#e87ba4", "paper": "#c3c2b7"}
+NAME = {"s4": "S4", "ecg_founder": "ECGFounder", "ecg_jepa_multiblock": "ECG-JEPA", "net1d": "Net-1D", "cpc": "ECG-CPC"}
+ORDER = ["s4", "ecg_founder", "ecg_jepa_multiblock", "net1d", "cpc"]
+PAPER = {("ptbxl_all", "s4"): .941, ("ptbxl_all", "ecg_founder"): .934, ("ptbxl_all", "ecg_jepa_multiblock"): .940, ("ptbxl_all", "net1d"): .929, ("ptbxl_all", "cpc"): .949,
+         ("ptbxl_super", "s4"): .932, ("ptbxl_super", "ecg_founder"): .935, ("ptbxl_super", "ecg_jepa_multiblock"): .921, ("ptbxl_super", "net1d"): .924, ("ptbxl_super", "cpc"): .934}
+
+plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#c3c2b7",
+                     "axes.grid": True, "axes.grid.axis": "y", "grid.color": "#e8e7e2", "grid.linewidth": 0.6, "axes.axisbelow": True,
+                     "figure.facecolor": "#fcfcfb", "axes.facecolor": "#fcfcfb", "text.color": "#0b0b0b", "axes.labelcolor": "#52514e",
+                     "xtick.color": "#52514e", "ytick.color": "#52514e"})
+
+
+def style_bar(bars):
+    for b in bars:
+        b.set_linewidth(0)
+
+
+def grouped(ax, groups, series, values, width=0.18, ylim=(0.5, 1.0), fmt="{:.3f}", ylabel="macro-AUROC (test)", rot=0, lfs=7.5):
+    """groups: x categories; series: list of (key, label, color); values[(group, key)] -> float or None."""
+    xs = range(len(groups))
+    n = len(series)
+    for i, (key, label, color) in enumerate(series):
+        off = (i - (n - 1) / 2) * (width + 0.02)
+        vals = [values.get((g, key)) for g in groups]
+        bars = ax.bar([x + off for x in xs], [v if v is not None else 0 for v in vals], width, color=color, label=label)
+        style_bar(bars)
+        for b, v in zip(bars, vals):
+            if v is not None:
+                ax.text(b.get_x() + b.get_width() / 2, v + 0.004, fmt.format(v), ha="center", va="bottom", fontsize=lfs, color="#52514e", rotation=rot)
+    ax.set_xticks(list(xs)); ax.set_xticklabels(groups)
+    ax.set_ylim(*ylim); ax.set_ylabel(ylabel)
+
+
+def legend_below(ax, ncol):
+    ax.legend(frameon=False, ncol=ncol, fontsize=8.5, loc="upper center", bbox_to_anchor=(0.5, -0.16), handlelength=1.2, columnspacing=1.4)
+
+
+def main(csv, out):
+    df = pd.read_csv(csv); df.loc[df["mode"] == "bad_ost", "mode"] = "finetuning_linear"; out = Path(out); out.mkdir(exist_ok=True)
+    tr = df[(df.kind == "train") & (df["mode"] == "finetuning_linear") & (df.seed == 0)]
+    val = {(r.train, r.model): r.macro_auroc for r in tr.itertuples()}
+
+    # 1. reproduction vs paper
+    fig, ax = plt.subplots(figsize=(7.5, 4.0))
+    groups = ["ptbxl_all", "ptbxl_super"]
+    models = [m for m in ORDER if any((g, m) in val for g in groups)]
+    series = []
+    for m in models:
+        series.append((m, NAME[m] + " (ours)", C[m]))
+    vals = {}
+    for g in groups:
+        for m in models:
+            vals[(g, m)] = val.get((g, m))
+    # paper values as hollow markers
+    grouped(ax, groups, series, vals, width=0.16, ylim=(0.85, 0.97))
+    n = len(series)
+    for gi, g in enumerate(groups):
+        for i, m in enumerate(models):
+            off = (i - (n - 1) / 2) * (0.16 + 0.02)
+            ax.plot(gi + off, PAPER[(g, m)], marker="_", ms=14, mew=2, color="#0b0b0b", ls="none")
+    ax.plot([], [], marker="_", ms=12, mew=2, color="#0b0b0b", ls="none", label="paper (Table 4)")
+    legend_below(ax, 5)
+    ax.set_xticklabels(["PTB-XL all (71 labels)", "PTB-XL super (5 labels)"])
+    ax.set_title("Reproduction: fine-tuning on PTB-XL, ours vs paper", loc="left", fontsize=11)
+    fig.tight_layout(); fig.savefig(out / "reproduction_ptbxl.png", dpi=160); plt.close(fig)
+
+    # 2. cross-domain harm6
+    xd = df[(df.kind == "xdomain") & (df.train == "harm6_ptbxl") & (df.seed == 0)]
+    evals = ["harm6_ptbxl"] + [e for e in ["harm6_code15", "harm6_sph", "harm6_chapman", "harm6_cpsc2018", "harm6_cpsc_extra", "harm6_georgia", "harm6_ningbo"] if (xd["eval"] == e).any()]
+    vals = {("harm6_ptbxl", m): val.get(("harm6_ptbxl", m)) for m in ORDER}
+    for r in xd.itertuples():
+        vals[(r.eval, r.model)] = r.macro_auroc
+    models = [m for m in ORDER if any(vals.get((e, m)) for e in evals)]
+    fig, ax = plt.subplots(figsize=(max(6, 1.6 * len(evals) + 2), 4.2))
+    grouped(ax, evals, [(m, NAME[m], C[m]) for m in models], vals, width=0.18, ylim=(0.5, 1.02))
+    legend_below(ax, 5)
+    lab = {"harm6_ptbxl": "PTB-XL\n(in-distribution)", "harm6_code15": "CODE-15%\n(Brazil)", "harm6_sph": "SPH\n(China)", "harm6_chapman": "Chapman\n(China)",
+           "harm6_cpsc2018": "CPSC2018\n(China)", "harm6_cpsc_extra": "CPSC-Extra\n(China)", "harm6_georgia": "Georgia\n(USA)", "harm6_ningbo": "Ningbo\n(China)"}
+    ax.set_xticklabels([lab.get(e, e) for e in evals])
+    ax.set_title("Cross-domain transfer: trained on PTB-XL (Germany), 6 shared labels, no re-training", loc="left", fontsize=10.5)
+    fig.tight_layout(); fig.savefig(out / "xdomain_harm6.png", dpi=160); plt.close(fig)
+
+    # 3. Chongqing ACS per label
+    acs = tr[tr.train == "acs_chongqing"]
+    if len(acs):
+        labels = ["STEMI", "NSTEMI", "UA", "OMI", "AMI", "CTO"]
+        vals = {}
+        for r in acs.itertuples():
+            for tok in str(r.per_label).split():
+                k, v = tok.split(":"); vals[(k, r.model)] = float(v)
+            vals[("macro", r.model)] = r.macro_auroc
+        models = [m for m in ORDER if ("macro", m) in vals]
+        fig, ax = plt.subplots(figsize=(8.5, 4.4))
+        grouped(ax, ["macro"] + labels, [(m, NAME[m], C[m]) for m in models], vals, width=0.18, ylim=(0.5, 1.0), fmt="{:.2f}", ylabel="AUROC (test)", rot=90, lfs=7)
+        legend_below(ax, 5)
+        ax.set_xticklabels(["macro"] + labels)
+        ax.set_title("Unseen task: acute coronary syndrome, Chongqing 2026 (patient-level split, n test = 946)", loc="left", fontsize=10.5)
+        fig.tight_layout(); fig.savefig(out / "acs_chongqing.png", dpi=160); plt.close(fig)
+    print("figures written to", out)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

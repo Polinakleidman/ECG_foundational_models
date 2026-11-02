@@ -4,6 +4,8 @@ Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), 95% boo
 
 ## Reproduction (in-distribution, finetuning_linear)
 
+![Reproduction vs paper](../figures/reproduction_ptbxl.png)
+
 | Model | Dataset | Paper | Ours (seed 0) | 95% CI | Notes |
 |---|---|---|---|---|---|
 | Net-1D | PTB-XL (all, 71) | 0.929 | 0.9295 | 0.919–0.938 | job 352028; training diverged at epoch 60 (val AUROC 0.5 → NaNs), best ckpt = epoch 9 |
@@ -19,6 +21,8 @@ Reproduction summary (2026-11-02): 8 of 8 finished cells within ±0.006 of the p
 
 ## Unseen task: Chongqing ACS (6 labels, patient-level split, finetuning_linear, test n=946)
 
+![Chongqing ACS per label](../figures/acs_chongqing.png)
+
 | Model | macro-AUROC | AUPRC | STEMI | NSTEMI | UA | OMI | AMI | CTO |
 |---|---|---|---|---|---|---|---|---|
 | S4 | 0.827 | 0.578 | 0.927 | 0.807 | 0.794 | 0.863 | 0.887 | 0.686 |
@@ -27,6 +31,8 @@ Reproduction summary (2026-11-02): 8 of 8 finished cells within ±0.006 of the p
 | Net-1D | 0.808 | 0.548 | 0.912 | 0.790 | 0.809 | 0.838 | 0.870 | 0.631 |
 
 ## Cross-domain (harm6, trained on PTB-XL, eval-only elsewhere, finetuning_linear)
+
+![Cross-domain transfer](../figures/xdomain_harm6.png)
 
 | Model | PTB-XL (in-dist) | → CODE-15% (n=1361, to verify) | → SPH (n=2577) |
 |---|---|---|---|
@@ -62,3 +68,5 @@ sex: female 0.933 (n=1132), male 0.924 (n=1066); age <40 0.898, 40-60 0.935, 60-
 ## Pipeline checks
 - eval-only smoke test (job 352136): Net-1D best ckpt trained on ptbxl_all re-evaluated on ptbxl_all via `cluster/eval_bench.sh` → 0.92951 agg (training run reported 0.92952). Cross-domain path validated.
 - 2026-11-02 after the Lustre recovery (venv `~/myenv`, fresh code clone, rebuilt PTB-XL lbl_itos.pkl): the same eval-only check (job 362115) gives 0.92952 agg / 0.91494 noagg → pipeline identical to before the outage.
+
+Figures: `python src/figures.py notes/results_2026-11-02.csv figures/` (CSV produced by `src/collect.py` on the cluster).
