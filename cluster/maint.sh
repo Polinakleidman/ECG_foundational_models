@@ -9,8 +9,8 @@
 # Maintenance on a compute node (login node overloaded): env fix, resubmits, results collection.
 cd /l/users/polina.kleidman/ecg-fm-ood || exit 1
 bash cluster/fix_morning.sh
-export MAMBA_ROOT_PREFIX=/l/users/polina.kleidman/tools/mamba
+source /home/polina.kleidman/myenv/bin/activate  # python 3.12 venv in home (NFS); the Lustre micromamba env hangs since the OST failure
 echo "== collect"
-/l/users/polina.kleidman/tools/bin/micromamba run -p /l/users/polina.kleidman/envs/lightning3 python src/collect.py 2>&1 | grep -v Warning > logs/collect.log
+python src/collect.py 2>&1 | grep -v Warning > logs/collect.log
 cat logs/collect.log
 echo "== maint done"

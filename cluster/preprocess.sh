@@ -9,9 +9,7 @@
 # Usage: sbatch cluster/preprocess.sh [dataset ...]   (default: all)
 set -uo pipefail
 ROOT=/l/users/polina.kleidman/ecg-fm-ood
-MM=/l/users/polina.kleidman/tools/bin/micromamba
-ENV=/l/users/polina.kleidman/envs/lightning3
-export MAMBA_ROOT_PREFIX=/l/users/polina.kleidman/tools/mamba
+source /home/polina.kleidman/myenv/bin/activate  # python 3.12 venv in home (NFS); the Lustre micromamba env hangs since the OST failure
 cd $ROOT
-$MM run -p $ENV python src/preprocess.py --datasets "$@"
+python src/preprocess.py --datasets "$@"
 echo DONE

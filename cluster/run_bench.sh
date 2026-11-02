@@ -21,9 +21,7 @@ ROOT=/l/users/polina.kleidman/ecg-fm-ood
 BASE_DIR=$ROOT/ecg-fm-benchmarking
 CHECKPOINTS_DIR=$ROOT/checkpoints
 DATASET_DIR=$ROOT/data/proc
-MM=/l/users/polina.kleidman/tools/bin/micromamba
-ENV=/l/users/polina.kleidman/envs/lightning3
-export MAMBA_ROOT_PREFIX=/l/users/polina.kleidman/tools/mamba
+source /home/polina.kleidman/myenv/bin/activate  # python 3.12 venv in home (NFS); the Lustre micromamba env hangs since the OST failure
 export PYTHONHASHSEED=$SEED
 # CUDA toolkit for pykeops (S4 cauchy kernel) runtime compilation
 module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda/12.0}; export PYKEOPS_BUILD_DIR=/l/users/polina.kleidman/tools/pykeops_build; export S4_CAUCHY=naive; mkdir -p $PYKEOPS_BUILD_DIR
@@ -69,7 +67,7 @@ case $MODEL in
 esac
 
 cd $BASE_DIR/code
-$MM run -p $ENV python main_lite.py $D $M \
+python main_lite.py $D $M \
   --epochs 100 --modality ecg --lr 0.001 --batch-size 64 \
   --finetune --eval-mode $EVAL_MODE \
   --output-path $RUN/outputs --prediction-path $RUN/predictions --export-predictions $EXTRA

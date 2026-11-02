@@ -1,11 +1,10 @@
 #!/bin/bash
 # runs on the login node under nohup; safe to re-run
 cd /l/users/polina.kleidman/ecg-fm-ood || exit 1
-export MAMBA_ROOT_PREFIX=/l/users/polina.kleidman/tools/mamba
-MM=/l/users/polina.kleidman/tools/bin/micromamba; ENV=/l/users/polina.kleidman/envs/lightning3
+source /home/polina.kleidman/myenv/bin/activate  # python 3.12 venv in home (NFS); the Lustre micromamba env hangs since the OST failure
 echo "== $(date) start"
-$MM run -p $ENV python -c "import openpyxl" 2>/dev/null || $MM run -p $ENV pip install -q openpyxl
-$MM run -p $ENV python -c "import openpyxl; print('openpyxl', openpyxl.__version__)"
+python -c "import openpyxl" 2>/dev/null || pip install -q openpyxl
+python -c "import openpyxl; print('openpyxl', openpyxl.__version__)"
 # preprocessing for datasets still missing
 todo=""
 for d in chapman cpsc2018 cpsc_extra georgia; do [ -f data/proc/$d/memmap_meta.npz ] || todo="$todo $d"; done
