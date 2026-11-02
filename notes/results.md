@@ -11,6 +11,31 @@ Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), 95% boo
 | ECGFounder | PTB-XL (all, 71) | 0.934 | 0.9343 | – | |
 | ECG-JEPA | PTB-XL (all, 71) | 0.940 | 0.9344 | – | 0.006 below paper; single seed |
 | ECGFounder | PTB-XL (super, 5) | 0.935 | 0.9355 | – | |
+| S4 | PTB-XL (all, 71) | 0.941 | 0.9426 | – | |
+| S4 | PTB-XL (super, 5) | 0.932 | 0.9324 | – | |
+| ECG-JEPA | PTB-XL (super, 5) | 0.921 | 0.9254 | – | |
+
+Reproduction summary (2026-11-02): 8 of 8 finished cells within ±0.006 of the paper; S4 > ECGFounder ≈ ECG-JEPA > Net-1D on PTB-XL-all, same ordering as the paper. ECG-CPC pending (jobs 362173-362176).
+
+## Unseen task: Chongqing ACS (6 labels, patient-level split, finetuning_linear, test n=946)
+
+| Model | macro-AUROC | AUPRC | STEMI | NSTEMI | UA | OMI | AMI | CTO |
+|---|---|---|---|---|---|---|---|---|
+| S4 | 0.827 | 0.578 | 0.927 | 0.807 | 0.794 | 0.863 | 0.887 | 0.686 |
+| ECG-JEPA | 0.825 | 0.586 | 0.923 | 0.769 | 0.817 | 0.867 | 0.873 | 0.702 |
+| ECGFounder | 0.814 | 0.550 | 0.925 | 0.764 | 0.774 | 0.851 | 0.866 | 0.702 |
+| Net-1D | 0.808 | 0.548 | 0.912 | 0.790 | 0.809 | 0.838 | 0.870 | 0.631 |
+
+## Cross-domain (harm6, trained on PTB-XL, eval-only elsewhere, finetuning_linear)
+
+| Model | PTB-XL (in-dist) | → CODE-15% (n=1361, to verify) | → SPH (n=2577) |
+|---|---|---|---|
+| ECG-JEPA | 0.985 | 0.984 | 0.990 |
+| ECGFounder | 0.986 | 0.913 | 0.994 |
+| S4 | 0.986 | 0.849 | 0.993 |
+| Net-1D | 0.982 | 0.729 | 0.993 |
+
+CODE-15% transfer spread (0.73–0.98) is the key finding so far, but the test size (1361) and the 400 Hz → 500 Hz handling must be verified before trusting it. SPH transfer is uniformly easy.
 
 harm6 (6 harmonized labels, PTB-XL in-distribution, finetuning_linear): Net-1D 0.982, ECGFounder 0.986, ECG-JEPA 0.985 (no paper reference; our task). S4 and Chongqing-ACS numbers: see `outputs/results.csv` once collected (maint job 354848).
 
