@@ -47,6 +47,8 @@ harm6 (6 harmonized labels, PTB-XL in-distribution, finetuning_linear): Net-1D 0
 
 Paper reference values (finetuning, macro-AUROC):
 
+![Paper Table 4 reference values](../figures/paper_table4.png)
+
 | Dataset | ECGFounder | ECG-JEPA | ECG-FM | ECG-CPC | S4 | Net1D |
 |---|---|---|---|---|---|---|
 | PTB-XL (all) | 0.934 | 0.940 | 0.927 | 0.949 | 0.941 | 0.929 |

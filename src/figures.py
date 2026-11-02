@@ -11,8 +11,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 # categorical palette (fixed order, validated for CVD): blue, orange, aqua, yellow, magenta
-C = {"s4": "#2a78d6", "ecg_founder": "#eb6834", "ecg_jepa_multiblock": "#1baf7a", "net1d": "#eda100", "cpc": "#e87ba4", "paper": "#c3c2b7"}
-NAME = {"s4": "S4", "ecg_founder": "ECGFounder", "ecg_jepa_multiblock": "ECG-JEPA", "net1d": "Net-1D", "cpc": "ECG-CPC"}
+C = {"s4": "#2a78d6", "ecg_founder": "#eb6834", "ecg_jepa_multiblock": "#1baf7a", "net1d": "#eda100", "cpc": "#e87ba4", "ecg_fm": "#6250d6", "paper": "#c3c2b7"}
+NAME = {"s4": "S4", "ecg_founder": "ECGFounder", "ecg_jepa_multiblock": "ECG-JEPA", "net1d": "Net-1D", "cpc": "ECG-CPC", "ecg_fm": "ECG-FM"}
 ORDER = ["s4", "ecg_founder", "ecg_jepa_multiblock", "net1d", "cpc"]
 PAPER = {("ptbxl_all", "s4"): .941, ("ptbxl_all", "ecg_founder"): .934, ("ptbxl_all", "ecg_jepa_multiblock"): .940, ("ptbxl_all", "net1d"): .929, ("ptbxl_all", "cpc"): .949,
          ("ptbxl_super", "s4"): .932, ("ptbxl_super", "ecg_founder"): .935, ("ptbxl_super", "ecg_jepa_multiblock"): .921, ("ptbxl_super", "net1d"): .924, ("ptbxl_super", "cpc"): .934}
@@ -46,6 +46,25 @@ def grouped(ax, groups, series, values, width=0.18, ylim=(0.5, 1.0), fmt="{:.3f}
 
 def legend_below(ax, ncol):
     ax.legend(frameon=False, ncol=ncol, fontsize=8.5, loc="upper center", bbox_to_anchor=(0.5, -0.16), handlelength=1.2, columnspacing=1.4)
+
+
+# paper Table 4 (finetuning, macro-AUROC): dataset -> (ECGFounder, ECG-JEPA, ECG-FM, ECG-CPC, S4, Net1D)
+TABLE4 = {"PTB-XL all": (.934, .940, .927, .949, .941, .929), "PTB-XL super": (.935, .921, .916, .934, .932, .924),
+          "PTB-XL sub": (.943, .935, .932, .940, .938, .926), "CODE-15%": (.987, .991, .986, .989, .990, .983),
+          "Chapman": (.968, .972, .956, .962, .963, .953), "SPH": (.983, .980, .966, .981, .981, .967),
+          "Georgia": (.920, .918, .912, .913, .903, .884), "CPSC2018": (.966, .974, .972, .969, .962, .949),
+          "CPSC-Extra": (.906, .897, .862, .898, .852, .818), "Ningbo": (.974, .973, .971, .973, .972, .968)}
+T4_MODELS = ["ecg_founder", "ecg_jepa_multiblock", "ecg_fm", "cpc", "s4", "net1d"]
+
+
+def paper_table4(out):
+    groups = list(TABLE4)
+    vals = {(g, m): TABLE4[g][i] for g in groups for i, m in enumerate(T4_MODELS)}
+    fig, ax = plt.subplots(figsize=(12, 4.4))
+    grouped(ax, groups, [(m, NAME[m], C[m]) for m in T4_MODELS], vals, width=0.12, ylim=(0.8, 1.02), fmt="{:.3f}", rot=90, lfs=6)
+    legend_below(ax, 6)
+    ax.set_title("Paper, Table 4: fine-tuning macro-AUROC per dataset (reference values we reproduce)", loc="left", fontsize=10.5, pad=10)
+    fig.tight_layout(); fig.savefig(out / "paper_table4.png", dpi=160); plt.close(fig)
 
 
 def main(csv, out):
@@ -109,6 +128,7 @@ def main(csv, out):
         ax.set_xticklabels(["macro"] + labels)
         ax.set_title("Unseen task: acute coronary syndrome, Chongqing 2026 (patient-level split, n test = 946)", loc="left", fontsize=10.5)
         fig.tight_layout(); fig.savefig(out / "acs_chongqing.png", dpi=160); plt.close(fig)
+    paper_table4(out)
     print("figures written to", out)
 
 
