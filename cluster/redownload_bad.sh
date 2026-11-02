@@ -4,7 +4,7 @@
 #SBATCH --qos=cscc-cpu-qos
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=16G
-#SBATCH --time=06:00:00
+#SBATCH --time=10:00:00
 #SBATCH --output=/l/users/polina.kleidman/ecg-fm-ood/logs/redl_%j.out
 # Replace raw files that became unreadable after the Lustre OST0009/OST000a failure (2026-10-30).
 # Files striped on OST 9/10 are found with `lfs find --ost`, unlinked (a metadata operation, works even when the
@@ -14,6 +14,8 @@
 # PTB-XL / SPH / PTB / SaMi-Trop raw files are NOT repaired: their preprocessed memmaps are complete and readable.
 set -uo pipefail
 RAW=/l/users/polina.kleidman/ecg-fm-ood/data/raw
+# every sub-directory is pinned to a healthy OST (lfs setstripe -o 2), otherwise new files can land on OST 9/10 and writes hang
+find $RAW -type d | while read d; do lfs setstripe -o 2 "$d" 2>/dev/null; done
 cd $RAW
 W="wget -q -c --tries=5 --timeout=60"
 bad() { lfs find "$1" --ost 9 --ost 10 -type f 2>/dev/null; }
@@ -25,7 +27,7 @@ for src in georgia ningbo cpsc2018 cpsc_extra; do
   bad $src | while read f; do rm -f "$f"; done
   # re-download anything missing (unreadable ones just removed + files the original download never finished)
   grep "training/$src/" SHA256SUMS_2021.txt | awk '{print $2}' | \
-    xargs -P 16 -I{} sh -c 'f={}; b=${f##*/}; [ -s '"$src"'/$b ] || wget -q -c --tries=5 --timeout=60 -O '"$src"'/$b "https://physionet.org/files/challenge-2021/1.0.3/$f"'
+    xargs -P 8 -I{} sh -c 'f={}; b=${f##*/}; [ -s '"$src"'/$b ] || timeout 900 wget -q -c --tries=5 --timeout=60 -O '"$src"'/$b "https://physionet.org/files/challenge-2021/1.0.3/$f"'
   echo "$src: now $(ls $src | wc -l) files, expected $(grep -c "training/$src/" SHA256SUMS_2021.txt); still unreadable: $(bad $src | wc -l)"
 done
 

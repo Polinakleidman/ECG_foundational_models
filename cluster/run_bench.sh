@@ -67,7 +67,8 @@ case $MODEL in
 esac
 
 cd $BASE_DIR/code
-python main_lite.py $D $M \
+# WRAP (optional, via sbatch --export=ALL,WRAP=...) prefixes the python command, e.g. strace for hang debugging
+${WRAP:-} python main_lite.py $D $M \
   --epochs 100 --modality ecg --lr 0.001 --batch-size 64 \
   --finetune --eval-mode $EVAL_MODE \
   --output-path $RUN/outputs --prediction-path $RUN/predictions --export-predictions $EXTRA
