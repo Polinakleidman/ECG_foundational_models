@@ -19,6 +19,8 @@ for npz in sorted(ROOT.glob("outputs/**/predictions/*/agg/test_0_epoch_*_agg.npz
     rel = run_dir.relative_to(ROOT / "outputs")
     kind = "xdomain" if rel.parts[0] == "xdomain" else "train"
     mode = rel.parts[1] if kind == "xdomain" else rel.parts[0]
+    if mode == "bad_ost":  # runs whose checkpoint became unreadable (Lustre OST failure); predictions are still valid
+        kind, mode = ("xdomain" if "__" in rel.parts[-1] else "train"), "finetuning_linear"
     name = rel.parts[-1]
     m = re.match(r"(.+?)_(harm6_\w+?|chagas_\w+?|acs_\w+?|ptbxl_\w+?|code15_diag|code_test|chapman|sph|ningbo|georgia|cpsc2018|cpsc_extra|ptb)(?:__(\S+?))?_s(\d+)$", name)
     if not m:
