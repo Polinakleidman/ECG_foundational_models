@@ -57,12 +57,14 @@ def cauchy_conj_keops(v, z, w):
 
 
 def patch_s4(code_dir: Path):
-    p = code_dir / "clinical_ts" / "models" / "s42.py"
-    subprocess.run(["git", "-C", str(code_dir), "checkout", "--", str(p.relative_to(code_dir))], check=True)
-    s = p.read_text()
-    assert S4_OLD in s, "s42.py anchor not found"
-    p.write_text(s.replace(S4_OLD, S4_NEW, 1))
-    print("patched:", p)
+    # two copies of the S4 module: models/s42.py (S4 baseline) and ts/s4_modules/s42.py (ECG-CPC predictor)
+    for rel in ("clinical_ts/models/s42.py", "clinical_ts/ts/s4_modules/s42.py"):
+        p = code_dir / rel
+        subprocess.run(["git", "-C", str(code_dir), "checkout", "--", rel], check=True)
+        s = p.read_text()
+        assert S4_OLD in s, f"{rel}: anchor not found"
+        p.write_text(s.replace(S4_OLD, S4_NEW, 1))
+        print("patched:", p)
 
 
 def main(path):
