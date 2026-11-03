@@ -18,17 +18,22 @@ RAW=/l/users/polina.kleidman/ecg-fm-ood/data/raw
 find $RAW -type d | while read d; do lfs setstripe -o 2 "$d" 2>/dev/null; done
 cd $RAW
 W="wget -q -c --tries=5 --timeout=60"
-bad() { lfs find "$1" --ost 9 --ost 10 -type f 2>/dev/null; }
+BAD_OSTS=${BAD_OSTS:-"9 10 12"}   # dead OSTs (2026-10-30: 9,10; 2026-11-02: 12), as lfs check osts reports them
+OSTARGS=$(for o in $BAD_OSTS; do printf -- "--ost %s " $o; done)
+bad() { lfs find "$1" $OSTARGS -type f 2>/dev/null; }
 
 echo "=== CinC-2021 sources"
 [ -s SHA256SUMS_2021.txt ] || $W -O SHA256SUMS_2021.txt https://physionet.org/files/challenge-2021/1.0.3/SHA256SUMS.txt
+# local dir name -> directory name on PhysioNet (training/<pn>/)
+declare -A PN=([georgia]=georgia [ningbo]=ningbo [cpsc2018]=cpsc_2018 [cpsc_extra]=cpsc_2018_extra)
 for src in georgia ningbo cpsc2018 cpsc_extra; do
+  pn=${PN[$src]}
   n=$(bad $src | wc -l); echo "$src: $n unreadable files"
   bad $src | while read f; do rm -f "$f"; done
   # re-download anything missing (unreadable ones just removed + files the original download never finished)
-  grep "training/$src/" SHA256SUMS_2021.txt | awk '{print $2}' | \
+  grep "training/$pn/" SHA256SUMS_2021.txt | awk '{print $2}' | \
     xargs -P 8 -I{} sh -c 'f={}; b=${f##*/}; [ -s '"$src"'/$b ] || timeout 900 wget -q -c --tries=5 --timeout=60 -O '"$src"'/$b "https://physionet.org/files/challenge-2021/1.0.3/$f"'
-  echo "$src: now $(ls $src | wc -l) files, expected $(grep -c "training/$src/" SHA256SUMS_2021.txt); still unreadable: $(bad $src | wc -l)"
+  echo "$src: now $(ls $src | wc -l) files, expected $(grep -c "training/$pn/" SHA256SUMS_2021.txt); still unreadable: $(bad $src | wc -l)"
 done
 
 echo "=== Chapman (re-extract from ECGData.zip)"
