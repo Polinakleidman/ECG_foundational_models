@@ -1,0 +1,50 @@
+# Week 4 block (appended to queue.txt 2026-11-04). Order = priority; each line is one GPU job (12 h max).
+# 1. Ningbo cross-domain evals, re-run after the harm6 Ningbo label-map fix
+eval s4 harm6_ptbxl harm6_ningbo finetuning_linear
+eval ecg_founder harm6_ptbxl harm6_ningbo finetuning_linear
+eval ecg_jepa_multiblock harm6_ptbxl harm6_ningbo finetuning_linear
+eval net1d harm6_ptbxl harm6_ningbo finetuning_linear
+eval cpc harm6_ptbxl harm6_ningbo finetuning_linear
+# 2. Frozen-encoder reproduction on PTB-XL all (paper Table 4, frozen column)
+cpc ptbxl_all frozen
+ecg_founder ptbxl_all frozen
+ecg_jepa_multiblock ptbxl_all frozen
+s4 ptbxl_all frozen
+net1d ptbxl_all frozen
+# 3. In-distribution reproduction on the small CinC sources + Chapman + PTB-XL sub (full 100-epoch protocol)
+cpc chapman finetuning_linear
+s4 chapman finetuning_linear
+ecg_founder chapman finetuning_linear
+ecg_jepa_multiblock chapman finetuning_linear
+net1d chapman finetuning_linear
+cpc cpsc2018 finetuning_linear
+s4 cpsc2018 finetuning_linear
+ecg_founder cpsc2018 finetuning_linear
+ecg_jepa_multiblock cpsc2018 finetuning_linear
+net1d cpsc2018 finetuning_linear
+cpc georgia finetuning_linear
+s4 georgia finetuning_linear
+ecg_founder georgia finetuning_linear
+ecg_jepa_multiblock georgia finetuning_linear
+net1d georgia finetuning_linear
+cpc cpsc_extra finetuning_linear
+s4 cpsc_extra finetuning_linear
+ecg_founder cpsc_extra finetuning_linear
+ecg_jepa_multiblock cpsc_extra finetuning_linear
+net1d cpsc_extra finetuning_linear
+cpc ptbxl_sub finetuning_linear
+s4 ptbxl_sub finetuning_linear
+ecg_founder ptbxl_sub finetuning_linear
+ecg_jepa_multiblock ptbxl_sub finetuning_linear
+net1d ptbxl_sub finetuning_linear
+# 4. Larger sources (SPH 25.8k, Ningbo 24.6k): full protocol, ~5-8 h each
+cpc sph finetuning_linear
+s4 sph finetuning_linear
+ecg_founder sph finetuning_linear
+ecg_jepa_multiblock sph finetuning_linear
+net1d sph finetuning_linear
+cpc ningbo finetuning_linear
+s4 ningbo finetuning_linear
+ecg_founder ningbo finetuning_linear
+ecg_jepa_multiblock ningbo finetuning_linear
+net1d ningbo finetuning_linear
