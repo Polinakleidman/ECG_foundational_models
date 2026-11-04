@@ -3,11 +3,9 @@ train,finetuning_linear,cpc,acs_chongqing,acs_chongqing,0,946,0.8329,0.5898,STEM
 train,finetuning_linear,ecg_founder,acs_chongqing,acs_chongqing,0,946,0.8137,0.5495,STEMI:0.925 NSTEMI:0.764 UA:0.774 OMI:0.851 AMI:0.866 CTO:0.702
 train,finetuning_linear,ecg_jepa_multiblock,acs_chongqing,acs_chongqing,0,946,0.8252,0.5857,STEMI:0.923 NSTEMI:0.769 UA:0.817 OMI:0.867 AMI:0.873 CTO:0.702
 train,finetuning_linear,net1d,acs_chongqing,acs_chongqing,0,946,0.8082,0.5475,STEMI:0.912 NSTEMI:0.790 UA:0.809 OMI:0.838 AMI:0.870 CTO:0.631
-train,finetuning_linear,s4,acs_chongqing,acs_chongqing,0,946,0.8272,0.5775,STEMI:0.927 NSTEMI:0.807 UA:0.794 OMI:0.863 AMI:0.887 CTO:0.686
 train,finetuning_linear,s4,acs_chongqing,acs_chongqing,0,946,0.8202,0.5685,STEMI:0.927 NSTEMI:0.794 UA:0.790 OMI:0.857 AMI:0.878 CTO:0.675
 train,finetuning_linear,cpc,harm6_ptbxl,harm6_ptbxl,0,2198,0.9871,0.8179,1AVB:0.979 RBBB:0.998 LBBB:0.998 SBRAD:0.964 AFIB:0.987 STACH:0.996
 train,finetuning_linear,ecg_founder,harm6_ptbxl,harm6_ptbxl,0,2198,0.9863,0.8256,1AVB:0.979 RBBB:0.998 LBBB:0.997 SBRAD:0.962 AFIB:0.987 STACH:0.995
-train,finetuning_linear,ecg_jepa_multiblock,harm6_ptbxl,harm6_ptbxl,0,2198,0.9848,0.8097,1AVB:0.972 RBBB:0.999 LBBB:0.995 SBRAD:0.962 AFIB:0.988 STACH:0.993
 train,finetuning_linear,ecg_jepa_multiblock,harm6_ptbxl,harm6_ptbxl,0,2198,0.9851,0.8069,1AVB:0.978 RBBB:0.998 LBBB:0.998 SBRAD:0.955 AFIB:0.988 STACH:0.995
 train,finetuning_linear,net1d,harm6_ptbxl,harm6_ptbxl,0,2198,0.9819,0.7864,1AVB:0.974 RBBB:0.998 LBBB:0.997 SBRAD:0.952 AFIB:0.977 STACH:0.994
 train,finetuning_linear,s4,harm6_ptbxl,harm6_ptbxl,0,2198,0.9857,0.7974,1AVB:0.977 RBBB:0.998 LBBB:0.998 SBRAD:0.960 AFIB:0.985 STACH:0.995
@@ -46,15 +44,14 @@ xdomain,finetuning_linear,ecg_founder,harm6_ptbxl,harm6_georgia,0,1037,0.976,0.8
 xdomain,finetuning_linear,ecg_jepa_multiblock,harm6_ptbxl,harm6_georgia,0,1037,0.9741,0.8309,1AVB:0.977 RBBB:0.966 LBBB:0.989 SBRAD:0.986 AFIB:0.934 STACH:0.992
 xdomain,finetuning_linear,net1d,harm6_ptbxl,harm6_georgia,0,1037,0.9662,0.812,1AVB:0.971 RBBB:0.954 LBBB:0.989 SBRAD:0.967 AFIB:0.931 STACH:0.986
 xdomain,finetuning_linear,s4,harm6_ptbxl,harm6_georgia,0,1037,0.9707,0.7915,1AVB:0.967 RBBB:0.965 LBBB:0.995 SBRAD:0.980 AFIB:0.927 STACH:0.990
-xdomain,finetuning_linear,cpc,harm6_ptbxl,harm6_ningbo,0,2460,nan,nan,
-xdomain,finetuning_linear,ecg_founder,harm6_ptbxl,harm6_ningbo,0,2460,nan,nan,
-xdomain,finetuning_linear,ecg_jepa_multiblock,harm6_ptbxl,harm6_ningbo,0,2460,nan,nan,
-xdomain,finetuning_linear,net1d,harm6_ptbxl,harm6_ningbo,0,2460,nan,nan,
-xdomain,finetuning_linear,s4,harm6_ptbxl,harm6_ningbo,0,2460,nan,nan,
+xdomain,finetuning_linear,cpc,harm6_ptbxl,harm6_ningbo,0,2460,0.969,0.8289,1AVB:0.965 RBBB:0.989 LBBB:0.999 SBRAD:0.901 STACH:0.991
+xdomain,finetuning_linear,ecg_founder,harm6_ptbxl,harm6_ningbo,0,2460,0.986,0.8831,1AVB:0.970 RBBB:0.998 LBBB:1.000 SBRAD:0.968 STACH:0.994
+xdomain,finetuning_linear,ecg_jepa_multiblock,harm6_ptbxl,harm6_ningbo,0,2460,0.98,0.8574,1AVB:0.977 RBBB:0.998 LBBB:0.999 SBRAD:0.936 STACH:0.990
+xdomain,finetuning_linear,net1d,harm6_ptbxl,harm6_ningbo,0,2460,0.9783,0.8741,1AVB:0.973 RBBB:0.995 LBBB:0.999 SBRAD:0.934 STACH:0.990
+xdomain,finetuning_linear,s4,harm6_ptbxl,harm6_ningbo,0,2460,0.9791,0.848,1AVB:0.967 RBBB:0.992 LBBB:0.999 SBRAD:0.946 STACH:0.992
 xdomain,finetuning_linear,cpc,harm6_ptbxl,harm6_sph,0,2577,0.9925,0.8668,1AVB:0.993 RBBB:0.999 LBBB:0.998 SBRAD:0.975 AFIB:0.999 STACH:0.990
 xdomain,finetuning_linear,ecg_founder,harm6_ptbxl,harm6_sph,0,2577,0.9938,0.8902,1AVB:0.994 RBBB:0.999 LBBB:1.000 SBRAD:0.985 AFIB:0.999 STACH:0.986
 xdomain,finetuning_linear,ecg_jepa_multiblock,harm6_ptbxl,harm6_sph,0,2577,0.99,0.8479,1AVB:0.993 RBBB:0.998 LBBB:0.988 SBRAD:0.978 AFIB:0.998 STACH:0.984
 xdomain,finetuning_linear,net1d,harm6_ptbxl,harm6_sph,0,2577,0.9925,0.8704,1AVB:0.994 RBBB:0.999 LBBB:0.999 SBRAD:0.979 AFIB:0.999 STACH:0.985
 xdomain,finetuning_linear,s4,harm6_ptbxl,harm6_sph,0,2577,0.9934,0.8694,1AVB:0.992 RBBB:0.999 LBBB:1.000 SBRAD:0.986 AFIB:0.999 STACH:0.985
-xdomain,finetuning_linear,net1d,ptbxl_all,ptbxl_all,0,2198,0.9295,0.3708,
 xdomain,finetuning_linear,net1d,ptbxl_all,ptbxl_all,0,2198,0.9295,0.3708,

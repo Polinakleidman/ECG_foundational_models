@@ -1,6 +1,6 @@
 # Results log
 
-Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-04.csv` (59 runs, produced by `src/collect.py`).
+Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-04.csv` (56 runs from the home copy, produced by `src/collect.py`; 3 runs whose prediction files were on dead Lustre OSTs are no longer included).
 
 ## Reproduction (in-distribution, finetuning_linear)
 
@@ -34,18 +34,18 @@ S4 was trained twice (original run lost its checkpoint on a dead OST; rerun job 
 
 ![Cross-domain transfer](../figures/xdomain_harm6.png)
 
-| Model | PTB-XL (in-dist) | CODE-15% (Brazil, n=1361) | SPH (China) | Chapman (China) | CPSC2018 (China) | CPSC-Extra (China) | Georgia (USA) | Ningbo (China) |
+| Model | PTB-XL (in-dist) | CODE-15% (Brazil, n=1361) | SPH (China) | Chapman (China) | CPSC2018 (China) | CPSC-Extra (China) | Georgia (USA) | Ningbo (China, 5 labels, n=2460) |
 |---|---|---|---|---|---|---|---|---|
-| ECG-CPC | 0.987 | 0.885 | 0.993 | 0.982 | 0.940 | 0.884 | 0.968 | n/a |
-| ECGFounder | 0.986 | 0.913 | 0.994 | 0.984 | 0.948 | 0.884 | 0.976 | n/a |
-| ECG-JEPA | 0.985 | 0.984 * | 0.990 | 0.978 | 0.961 | 0.910 | 0.974 | n/a |
-| S4 | 0.986 | 0.849 | 0.993 | 0.978 | 0.944 | 0.872 | 0.971 | 0.979 (5 labels) |
-| Net-1D | 0.982 | 0.729 | 0.993 | 0.972 | 0.948 | 0.889 | 0.966 | n/a |
+| ECG-CPC | 0.987 | 0.885 | 0.993 | 0.982 | 0.940 | 0.884 | 0.968 | 0.969 |
+| ECGFounder | 0.986 | 0.913 | 0.994 | 0.984 | 0.948 | 0.884 | 0.976 | 0.986 |
+| ECG-JEPA | 0.985 | 0.984 * | 0.990 | 0.978 * | 0.961 | 0.910 | 0.974 | 0.980 * |
+| S4 | 0.986 | 0.849 | 0.993 | 0.978 | 0.944 | 0.872 | 0.971 | 0.979 |
+| Net-1D | 0.982 | 0.729 | 0.993 | 0.972 | 0.948 | 0.889 | 0.966 | 0.978 |
 
-\* ECG-JEPA (Kim et al. 2024 checkpoint) was pretrained on Chapman, Ningbo and CODE-15%, so these three targets are not unseen for it. ECGFounder (HEEDB, USA) and ECG-CPC (MIMIC-IV-ECG, USA) are clean for every target. Ningbo has no atrial-fibrillation label (its "AF" code is atrial flutter), so AFIB AUROC is undefined there; the upstream metric silently substitutes 0.5 for it (S4 job 368150 prints macro 0.899), whereas `src/analysis.macro_auroc` averages the 5 defined labels (S4: 1AVB 0.967, RBBB 0.992, LBBB 0.999, SBRAD 0.946, STACH 0.992 → 0.979). The table reports the 5-label mean. Earlier Ningbo evals were NaN because the harm6 map used CinC long names instead of Ningbo's Chapman-style abbreviations (fixed 2026-11-04, all 5 models re-evaluated).
+\* ECG-JEPA (Kim et al. 2024 checkpoint) was pretrained on Chapman, Ningbo and CODE-15%, so these three targets are not unseen for it. ECGFounder (HEEDB, USA) and ECG-CPC (MIMIC-IV-ECG, USA) are clean for every target. Ningbo has no atrial-fibrillation label (its "AF" code is atrial flutter), so AFIB AUROC is undefined there; the upstream metric silently substitutes 0.5 for it (S4 job 368150 prints macro 0.899), whereas `src/analysis.macro_auroc` averages the 5 defined labels (S4: 1AVB 0.967, RBBB 0.992, LBBB 0.999, SBRAD 0.946, STACH 0.992 → 0.979). The table reports the 5-label mean (jobs 368150–368153, 369006). The only label with spread on Ningbo is SBRAD: ECGFounder 0.968, S4 0.946, ECG-JEPA 0.936, Net-1D 0.934, ECG-CPC 0.901; the other four are ≥0.965 for every model. Earlier Ningbo evals were NaN because the harm6 map used CinC long names instead of Ningbo's Chapman-style abbreviations (fixed 2026-11-04, all 5 models re-evaluated).
 
 Reading (single seed, to be confirmed with 3 seeds):
-- Within-China and USA targets are easy for everyone (0.94–0.99); the between-model spread is ≤0.02, i.e. FM pretraining buys nothing there.
+- Within-China and USA targets are easy for everyone (0.94–0.99); the between-model spread is ≤0.02, i.e. FM pretraining buys nothing there. Ningbo confirms it: 0.969–0.986, with ECG-CPC last.
 - CODE-15% is the one target with a real shift (3× larger amplitude, baseline offset, 400 Hz): spread 0.73–0.91 among the clean models, ordered ECGFounder > ECG-CPC > S4 > Net-1D. This is the first place where pretraining visibly helps, and it helps the two models pretrained on the largest corpora the most.
 - CPSC-Extra is the hardest in-China target (0.87–0.91); its label distribution is the most different from PTB-XL's.
 - Planned checks: z-normalisation ablation for CODE-15%, evaluation on all 132k CODE-15% harm6 records instead of 1361, "seen in pretraining" column.

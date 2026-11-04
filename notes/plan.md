@@ -54,3 +54,4 @@ Implementation: add `harm6_<dataset>` cases to `main_lite_ecg.py` (num_classes=6
 
 ### 2026-11-04 (evening)
 - GPU partition came back partially around 16:20 (4 of 13 nodes answering). First Ningbo re-eval (S4, job 368150) finished: 5-label macro 0.979; upstream macro prints 0.899 because AFIB (absent in Ningbo) is counted as 0.5. ECGFounder/ECG-JEPA/Net-1D/ECG-CPC Ningbo evals submitted by the compute-node runner (368151–368153, 369006); 40 week-4 lines still queued.
+- 17:32 all five Ningbo evals done (5-label macro): ECGFounder 0.986, ECG-JEPA 0.980, S4 0.979, Net-1D 0.978, ECG-CPC 0.969. Only SBRAD separates the models (0.90–0.97). Cross-domain block 5 models × 7 targets complete. collect.py re-run on the home copy (56 runs; the 3 duplicate runs whose preds sat on dead OSTs are gone, their reruns are in), figures regenerated, results.md updated. Runner moved on to the frozen block (cpc/ecg_founder/ecg_jepa/s4 ptbxl_all frozen pending).
