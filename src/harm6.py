@@ -31,7 +31,11 @@ MAPS = {
     "cpsc2018": (["label", "labels"], _CINC),
     "cpsc_extra": (["label", "labels"], _CINC),
     "georgia": (["label", "labels"], _CINC),
-    "ningbo": (["label", "labels"], _CINC),
+    # Ningbo: upstream prepare_data_ningbo maps SNOMED codes to the abbreviations of "Label mappings 2021.xlsx"
+    # (sheet Ningbo): AF = atrial flutter (164890007), AFIB = atrial fibrillation (164889003, absent in Ningbo),
+    # CRBBB/CLBBB = complete blocks, RBBB/LBBB = unspecified (counted as complete, as for Chapman).
+    "ningbo": (["label", "labels"], {"1AVB": {"1AVB"}, "RBBB": {"CRBBB", "RBBB"}, "LBBB": {"CLBBB", "LBBB"},
+                                     "SBRAD": {"SB"}, "AFIB": {"AFIB"}, "STACH": {"ST"}}),
 }
 # CODE-15% / CODE-test / SaMi-Trop: column "label" already holds indices into LABELS (upstream prepare_data_ribeiro_full)
 _CODE_LIKE = {"code15", "code_test", "samitrop"}
