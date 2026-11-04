@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.metrics import roc_auc_score, average_precision_score
 
-ROOT = Path("/l/users/polina.kleidman/ecg-fm-ood")
+ROOT = Path("/home/polina.kleidman/ecg-fm-ood")
 sys.path.insert(0, str(ROOT / "src"))
 from analysis import load_run, sens_spec, threshold_at_specificity, bootstrap_ci, ece  # noqa: E402
 

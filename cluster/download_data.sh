@@ -5,10 +5,10 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=16G
 #SBATCH --time=12:00:00
-#SBATCH --output=/l/users/polina.kleidman/ecg-fm-ood/logs/download_%j.out
+#SBATCH --output=/home/polina.kleidman/ecg-fm-ood/logs/download_%j.out
 # Downloads all open datasets + checkpoints used in the project. Idempotent (skips files that exist).
 set -uo pipefail
-ROOT=/l/users/polina.kleidman/ecg-fm-ood
+ROOT=/home/polina.kleidman/ecg-fm-ood
 RAW=$ROOT/data/raw
 CKPT=$ROOT/checkpoints
 mkdir -p $RAW $CKPT

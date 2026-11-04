@@ -6,7 +6,7 @@
 # The first *eligible* line is submitted and moved to cluster/queue.done. A line is eligible when its
 # preprocessed data exists and, for eval lines, the source run's best_model.ckpt exists. Finished runs are skipped.
 # Run on the login node:  setsid nohup bash cluster/queue_runner.sh >> logs/queue_runner.log 2>&1 < /dev/null &
-ROOT=/l/users/polina.kleidman/ecg-fm-ood
+ROOT=/home/polina.kleidman/ecg-fm-ood
 Q=$ROOT/cluster/queue.txt; DONE=$ROOT/cluster/queue.done; MAXJ=${MAXJ:-4}
 touch $Q $DONE
 while true; do

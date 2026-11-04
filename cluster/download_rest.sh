@@ -5,10 +5,10 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=8G
 #SBATCH --time=06:00:00
-#SBATCH --output=/l/users/polina.kleidman/ecg-fm-ood/logs/dlrest_%j.out
+#SBATCH --output=/home/polina.kleidman/ecg-fm-ood/logs/dlrest_%j.out
 # Small/medium downloads that do not need to wait behind the CinC-2021 file loop: SaMi-Trop, CODE-test, Chapman, SPH, Chongqing, checkpoints.
 set -uo pipefail
-ROOT=/l/users/polina.kleidman/ecg-fm-ood; RAW=$ROOT/data/raw; CKPT=$ROOT/checkpoints
+ROOT=/home/polina.kleidman/ecg-fm-ood; RAW=$ROOT/data/raw; CKPT=$ROOT/checkpoints
 mkdir -p $RAW $CKPT; cd $RAW
 W="wget -q -c --tries=5 --timeout=60"
 log(){ echo "[$(date +%H:%M:%S)] $*"; }

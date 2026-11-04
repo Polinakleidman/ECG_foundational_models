@@ -10,7 +10,7 @@ import h5py
 import numpy as np
 import pandas as pd
 
-BENCH = Path("/l/users/polina.kleidman/ecg-fm-ood/ecg-fm-benchmarking/code")
+BENCH = Path("/home/polina.kleidman/ecg-fm-ood/ecg-fm-benchmarking/code")
 sys.path.insert(0, str(BENCH))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -22,7 +22,7 @@ from clinical_ts.data.time_series_dataset_utils import (  # noqa: E402
 from tasks import ACS  # noqa: E402
 
 RAW = Path("/l/users/polina.kleidman/ecg-fm-ood/data/raw")
-OUT = Path("/l/users/polina.kleidman/ecg-fm-ood/data/proc")
+OUT = Path("/home/polina.kleidman/ecg-fm-ood/data/proc")
 CODE_LEADS = ["i", "ii", "iii", "avr", "avl", "avf", "v1", "v2", "v3", "v4", "v5", "v6"]  # CODE hdf5 lead order
 
 

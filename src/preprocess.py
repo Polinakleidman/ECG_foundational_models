@@ -10,7 +10,7 @@ import argparse
 import sys
 from pathlib import Path
 
-BENCH = Path("/l/users/polina.kleidman/ecg-fm-ood/ecg-fm-benchmarking/code")
+BENCH = Path("/home/polina.kleidman/ecg-fm-ood/ecg-fm-benchmarking/code")
 sys.path.insert(0, str(BENCH))
 
 from clinical_ts.utils.ecg_utils import (  # noqa: E402
@@ -53,7 +53,7 @@ def run(name: str, raw: Path, out: Path) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", type=Path, default=Path("/l/users/polina.kleidman/ecg-fm-ood/data/raw"))
-    ap.add_argument("--out", type=Path, default=Path("/l/users/polina.kleidman/ecg-fm-ood/data/proc"))
+    ap.add_argument("--out", type=Path, default=Path("/home/polina.kleidman/ecg-fm-ood/data/proc"))
     ap.add_argument("--datasets", nargs="+", default=list(DATASETS), choices=list(DATASETS))
     a = ap.parse_args()
     for n in a.datasets:

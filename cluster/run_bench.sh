@@ -6,7 +6,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=12:00:00
-#SBATCH --output=/l/users/polina.kleidman/ecg-fm-ood/logs/bench_%j.out
+#SBATCH --output=/home/polina.kleidman/ecg-fm-ood/logs/bench_%j.out
 # One benchmark run. Usage:
 #   sbatch cluster/run_bench.sh MODEL DATASET EVAL_MODE [SEED] [EXTRA ARGS...]
 # MODEL: s4 net1d cpc ecg_founder ecg_jepa_multiblock st_mem merl_resnet ecgfm_ked hubert_ecg_base
@@ -17,14 +17,14 @@ set -uo pipefail
 MODEL=$1; DATASET=$2; EVAL_MODE=$3; SEED=${4:-0}; shift 4 2>/dev/null || shift $#
 EXTRA="$*"
 
-ROOT=/l/users/polina.kleidman/ecg-fm-ood
+ROOT=/home/polina.kleidman/ecg-fm-ood
 BASE_DIR=$ROOT/ecg-fm-benchmarking
 CHECKPOINTS_DIR=$ROOT/checkpoints
 DATASET_DIR=$ROOT/data/proc
 source /home/polina.kleidman/myenv/bin/activate  # python 3.12 venv in home (NFS); the Lustre micromamba env hangs since the OST failure
 export PYTHONHASHSEED=$SEED
 # CUDA toolkit for pykeops (S4 cauchy kernel) runtime compilation
-module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda/12.0}; export PYKEOPS_BUILD_DIR=/l/users/polina.kleidman/tools/pykeops_build; export S4_CAUCHY=naive; mkdir -p $PYKEOPS_BUILD_DIR
+module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda/12.0}; export PYKEOPS_BUILD_DIR=/home/polina.kleidman/pykeops_build; export S4_CAUCHY=naive; mkdir -p $PYKEOPS_BUILD_DIR
 
 RUN=$ROOT/outputs/$EVAL_MODE/${MODEL}_${DATASET}_s${SEED}
 mkdir -p $RUN/outputs $RUN/predictions

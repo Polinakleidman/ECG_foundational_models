@@ -1,6 +1,6 @@
 #!/bin/bash
 # runs on the login node under nohup; safe to re-run
-cd /l/users/polina.kleidman/ecg-fm-ood || exit 1
+cd /home/polina.kleidman/ecg-fm-ood || exit 1
 source /home/polina.kleidman/myenv/bin/activate  # python 3.12 venv in home (NFS); the Lustre micromamba env hangs since the OST failure
 echo "== $(date) start"
 python -c "import openpyxl" 2>/dev/null || pip install -q openpyxl

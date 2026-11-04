@@ -1,23 +1,20 @@
 # Results log
 
-Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), 95% bootstrap CI where computed. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026.
+Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-04.csv` (59 runs, produced by `src/collect.py`).
 
 ## Reproduction (in-distribution, finetuning_linear)
 
 ![Reproduction vs paper](../figures/reproduction_ptbxl.png)
 
-| Model | Dataset | Paper | Ours (seed 0) | 95% CI | Notes |
-|---|---|---|---|---|---|
-| Net-1D | PTB-XL (all, 71) | 0.929 | 0.9295 | 0.919–0.938 | job 352028; training diverged at epoch 60 (val AUROC 0.5 → NaNs), best ckpt = epoch 9 |
-| Net-1D | PTB-XL (super, 5) | 0.924 | 0.9237 | – | job 352030 |
-| ECGFounder | PTB-XL (all, 71) | 0.934 | 0.9343 | – | |
-| ECG-JEPA | PTB-XL (all, 71) | 0.940 | 0.9344 | – | 0.006 below paper; single seed |
-| ECGFounder | PTB-XL (super, 5) | 0.935 | 0.9355 | – | |
-| S4 | PTB-XL (all, 71) | 0.941 | 0.9426 | – | |
-| S4 | PTB-XL (super, 5) | 0.932 | 0.9324 | – | |
-| ECG-JEPA | PTB-XL (super, 5) | 0.921 | 0.9254 | – | |
+| Model | PTB-XL all (71) paper / ours | PTB-XL super (5) paper / ours | Notes |
+|---|---|---|---|
+| ECG-CPC | 0.949 / 0.9474 | 0.934 / 0.9328 | jobs 365401, 365385 (2026-11-03) |
+| S4 | 0.941 / 0.9426 | 0.932 / 0.9324 | |
+| ECGFounder | 0.934 / 0.9343 | 0.935 / 0.9355 | |
+| ECG-JEPA | 0.940 / 0.9344 | 0.921 / 0.9254 | 0.006 below paper on "all" |
+| Net-1D | 0.929 / 0.9295 | 0.924 / 0.9237 | training diverged at epoch 60 on "all", best ckpt = epoch 9 |
 
-Reproduction summary (2026-11-02): 8 of 8 finished cells within ±0.006 of the paper; S4 > ECGFounder ≈ ECG-JEPA > Net-1D on PTB-XL-all, same ordering as the paper. ECG-CPC pending (jobs 362173-362176).
+Summary (2026-11-04): 10 of 10 cells within ±0.006 of the paper. Ordering on PTB-XL-all is ECG-CPC > S4 > ECGFounder ≈ ECG-JEPA > Net-1D, exactly as in the paper: the only FM that beats the from-scratch S4 is the small SSM-based ECG-CPC, by 0.005. ECG-FM not run (environment deferred).
 
 ## Unseen task: Chongqing ACS (6 labels, patient-level split, finetuning_linear, test n=946)
 
@@ -25,27 +22,37 @@ Reproduction summary (2026-11-02): 8 of 8 finished cells within ±0.006 of the p
 
 | Model | macro-AUROC | AUPRC | STEMI | NSTEMI | UA | OMI | AMI | CTO |
 |---|---|---|---|---|---|---|---|---|
-| S4 | 0.827 | 0.578 | 0.927 | 0.807 | 0.794 | 0.863 | 0.887 | 0.686 |
+| ECG-CPC | 0.833 | 0.590 | 0.935 | 0.808 | 0.769 | 0.869 | 0.892 | 0.725 |
+| S4 | 0.827 / 0.820 | 0.578 / 0.569 | 0.927 | 0.807 / 0.794 | 0.794 / 0.790 | 0.863 / 0.857 | 0.887 / 0.878 | 0.686 / 0.675 |
 | ECG-JEPA | 0.825 | 0.586 | 0.923 | 0.769 | 0.817 | 0.867 | 0.873 | 0.702 |
 | ECGFounder | 0.814 | 0.550 | 0.925 | 0.764 | 0.774 | 0.851 | 0.866 | 0.702 |
 | Net-1D | 0.808 | 0.548 | 0.912 | 0.790 | 0.809 | 0.838 | 0.870 | 0.631 |
 
-## Cross-domain (harm6, trained on PTB-XL, eval-only elsewhere, finetuning_linear)
+S4 was trained twice (original run lost its checkpoint on a dead OST; rerun job 365392): 0.827 vs 0.820 gives a first idea of seed-to-seed spread (~0.007), which is as large as most between-model gaps here. STEMI is easy for every model, CTO (chronic total occlusion) is close to unreadable from the ECG. Same picture as the paper's "reality check": FMs do not separate from S4 on a task none of them saw in pretraining.
+
+## Cross-domain transfer (harm6: 1AVB, RBBB, LBBB, SBRAD, AFIB, STACH; trained on PTB-XL, eval-only elsewhere)
 
 ![Cross-domain transfer](../figures/xdomain_harm6.png)
 
-| Model | PTB-XL (in-dist) | → CODE-15% (n=1361, to verify) | → SPH (n=2577) |
-|---|---|---|---|
-| ECG-JEPA | 0.985 | 0.984 | 0.990 |
-| ECGFounder | 0.986 | 0.913 | 0.994 |
-| S4 | 0.986 | 0.849 | 0.993 |
-| Net-1D | 0.982 | 0.729 | 0.993 |
+| Model | PTB-XL (in-dist) | CODE-15% (Brazil, n=1361) | SPH (China) | Chapman (China) | CPSC2018 (China) | CPSC-Extra (China) | Georgia (USA) | Ningbo (China) |
+|---|---|---|---|---|---|---|---|---|
+| ECG-CPC | 0.987 | 0.885 | 0.993 | 0.982 | 0.940 | 0.884 | 0.968 | n/a |
+| ECGFounder | 0.986 | 0.913 | 0.994 | 0.984 | 0.948 | 0.884 | 0.976 | n/a |
+| ECG-JEPA | 0.985 | 0.984 * | 0.990 | 0.978 | 0.961 | 0.910 | 0.974 | n/a |
+| S4 | 0.986 | 0.849 | 0.993 | 0.978 | 0.944 | 0.872 | 0.971 | n/a |
+| Net-1D | 0.982 | 0.729 | 0.993 | 0.972 | 0.948 | 0.889 | 0.966 | n/a |
 
-CODE-15% transfer spread (0.73–0.98) is the key finding so far, but the test size (1361) and the 400 Hz → 500 Hz handling must be verified before trusting it. SPH transfer is uniformly easy.
+\* ECG-JEPA (Kim et al. 2024 checkpoint) was pretrained on Chapman, Ningbo and CODE-15%, so these three targets are not unseen for it. ECGFounder (HEEDB, USA) and ECG-CPC (MIMIC-IV-ECG, USA) are clean for every target. Ningbo: macro-AUROC undefined because at least one harm6 label has no positives in the Ningbo test split; `collect.py` to be changed to average over defined labels (pending).
 
-harm6 (6 harmonized labels, PTB-XL in-distribution, finetuning_linear): Net-1D 0.982, ECGFounder 0.986, ECG-JEPA 0.985 (no paper reference; our task). S4 and Chongqing-ACS numbers: see `outputs/results.csv` once collected (maint job 354848).
+Reading (single seed, to be confirmed with 3 seeds):
+- Within-China and USA targets are easy for everyone (0.94–0.99); the between-model spread is ≤0.02, i.e. FM pretraining buys nothing there.
+- CODE-15% is the one target with a real shift (3× larger amplitude, baseline offset, 400 Hz): spread 0.73–0.91 among the clean models, ordered ECGFounder > ECG-CPC > S4 > Net-1D. This is the first place where pretraining visibly helps, and it helps the two models pretrained on the largest corpora the most.
+- CPSC-Extra is the hardest in-China target (0.87–0.91); its label distribution is the most different from PTB-XL's.
+- Planned checks: z-normalisation ablation for CODE-15%, evaluation on all 132k CODE-15% harm6 records instead of 1361, "seen in pretraining" column.
 
-Paper reference values (finetuning, macro-AUROC):
+harm6 in-distribution on PTB-XL (finetuning_linear): ECG-CPC 0.987, ECGFounder 0.986, S4 0.986, ECG-JEPA 0.985, Net-1D 0.982.
+
+## Paper reference values (finetuning, macro-AUROC)
 
 ![Paper Table 4 reference values](../figures/paper_table4.png)
 
@@ -65,10 +72,11 @@ Paper reference values (finetuning, macro-AUROC):
 Frozen (paper): PTB-XL (all) ECGFounder 0.927, ECG-JEPA 0.934, ECG-FM 0.884, ECG-CPC 0.931, S4 0.941, Net1D 0.929.
 
 ## Subgroups / calibration (Net-1D, PTB-XL all)
-sex: female 0.933 (n=1132), male 0.924 (n=1066); age <40 0.898, 40-60 0.935, 60-80 0.925, >80 0.894. Pooled ECE 0.002 (dominated by negatives in 71-label multi-hot → switch to per-label / positive-weighted ECE).
+sex: female 0.933 (n=1132), male 0.924 (n=1066); age <40 0.898, 40-60 0.935, 60-80 0.925, >80 0.894. Pooled ECE 0.002 (dominated by negatives in 71-label multi-hot → per-label ECE implemented in `src/analysis.py`, to be run for all models).
 
 ## Pipeline checks
 - eval-only smoke test (job 352136): Net-1D best ckpt trained on ptbxl_all re-evaluated on ptbxl_all via `cluster/eval_bench.sh` → 0.92951 agg (training run reported 0.92952). Cross-domain path validated.
 - 2026-11-02 after the Lustre recovery (venv `~/myenv`, fresh code clone, rebuilt PTB-XL lbl_itos.pkl): the same eval-only check (job 362115) gives 0.92952 agg / 0.91494 noagg → pipeline identical to before the outage.
+- 2026-11-03 ECG-JEPA harm6_ptbxl retrained after its checkpoint was lost: 0.9850 vs 0.985 before (job 365387).
 
-Figures: `python src/figures.py notes/results_2026-11-02.csv figures/` (CSV produced by `src/collect.py` on the cluster).
+Figures: `python src/figures.py notes/results_2026-11-04.csv figures/`.

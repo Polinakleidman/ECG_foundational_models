@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path("/l/users/polina.kleidman/ecg-fm-ood")
+ROOT = Path("/home/polina.kleidman/ecg-fm-ood")
 sys.path.insert(0, str(ROOT / "src"))
 from analysis import load_run, macro_auroc, macro_auprc  # noqa: E402
 
