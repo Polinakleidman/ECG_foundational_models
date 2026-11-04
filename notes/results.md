@@ -39,10 +39,10 @@ S4 was trained twice (original run lost its checkpoint on a dead OST; rerun job 
 | ECG-CPC | 0.987 | 0.885 | 0.993 | 0.982 | 0.940 | 0.884 | 0.968 | n/a |
 | ECGFounder | 0.986 | 0.913 | 0.994 | 0.984 | 0.948 | 0.884 | 0.976 | n/a |
 | ECG-JEPA | 0.985 | 0.984 * | 0.990 | 0.978 | 0.961 | 0.910 | 0.974 | n/a |
-| S4 | 0.986 | 0.849 | 0.993 | 0.978 | 0.944 | 0.872 | 0.971 | n/a |
+| S4 | 0.986 | 0.849 | 0.993 | 0.978 | 0.944 | 0.872 | 0.971 | 0.979 (5 labels) |
 | Net-1D | 0.982 | 0.729 | 0.993 | 0.972 | 0.948 | 0.889 | 0.966 | n/a |
 
-\* ECG-JEPA (Kim et al. 2024 checkpoint) was pretrained on Chapman, Ningbo and CODE-15%, so these three targets are not unseen for it. ECGFounder (HEEDB, USA) and ECG-CPC (MIMIC-IV-ECG, USA) are clean for every target. Ningbo: macro-AUROC undefined because at least one harm6 label has no positives in the Ningbo test split; `collect.py` to be changed to average over defined labels (pending).
+\* ECG-JEPA (Kim et al. 2024 checkpoint) was pretrained on Chapman, Ningbo and CODE-15%, so these three targets are not unseen for it. ECGFounder (HEEDB, USA) and ECG-CPC (MIMIC-IV-ECG, USA) are clean for every target. Ningbo has no atrial-fibrillation label (its "AF" code is atrial flutter), so AFIB AUROC is undefined there; the upstream metric silently substitutes 0.5 for it (S4 job 368150 prints macro 0.899), whereas `src/analysis.macro_auroc` averages the 5 defined labels (S4: 1AVB 0.967, RBBB 0.992, LBBB 0.999, SBRAD 0.946, STACH 0.992 → 0.979). The table reports the 5-label mean. Earlier Ningbo evals were NaN because the harm6 map used CinC long names instead of Ningbo's Chapman-style abbreviations (fixed 2026-11-04, all 5 models re-evaluated).
 
 Reading (single seed, to be confirmed with 3 seeds):
 - Within-China and USA targets are easy for everyone (0.94–0.99); the between-model spread is ≤0.02, i.e. FM pretraining buys nothing there.
