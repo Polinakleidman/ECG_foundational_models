@@ -88,8 +88,10 @@ All five within ±0.004 of the paper (2026-11-04/05). Freezing costs ECG-CPC the
 | Dataset | ECGFounder paper / ours | ECG-JEPA paper / ours | ECG-CPC paper / ours | S4 paper / ours | Net-1D paper / ours |
 |---|---|---|---|---|---|
 | Chapman | 0.968 / 0.969 | 0.972 / 0.967 | 0.962 / re-queued (370476 crashed before training, see plan.md) | 0.963 / 0.964 | 0.953 / pending |
-| CPSC2018 | 0.966 / running | 0.974 / queued | 0.969 / running | 0.962 / running | 0.949 / queued |
+| CPSC2018 | 0.966 / queued | 0.974 / pending | 0.969 / queued | 0.962 / queued | 0.949 / pending |
 | Georgia, CPSC-Extra, PTB-XL sub, SPH, Ningbo | queued (week-4 queue, 27 lines left on 2026-11-05 08:45) | | | | |
+
+CPSC2018 note: the upstream `setup_dataset` branch for cpsc2018 is broken (indexes a `labels` column that its own preprocessing never writes, and passes the lbl_itos dict to `multihot_encode`); the first three runs crashed with `KeyError: 'labels'`. `src/patch_upstream.py` now gives cpsc2018 the same handling as georgia/cpsc_extra (`label_filtered`, 9 classes, matching `num_classes = 9` in the upstream model init), which is the only reading consistent with the paper's 9-class CPSC2018 task. Documented deviation.
 
 ## Subgroups / calibration (Net-1D, PTB-XL all)
 sex: female 0.933 (n=1132), male 0.924 (n=1066); age <40 0.898, 40-60 0.935, 60-80 0.925, >80 0.894. Pooled ECE 0.002 (dominated by negatives in 71-label multi-hot → per-label ECE implemented in `src/analysis.py`, to be run for all models).

@@ -55,6 +55,18 @@ def cauchy_conj(v, z, w):
 def cauchy_conj_keops(v, z, w):
     """ Pykeops version """'''
 
+# Upstream bug (found 2026-11-05): the cpsc2018 branch of setup_dataset indexes a "labels" column that
+# prepare_data_cpsc2018 never creates and passes the lbl_itos dict itself to multihot_encode, so every CPSC2018
+# fine-tuning run crashes with KeyError: 'labels'. We give it the same label handling as the georgia / cpsc_extra
+# branches (label_filtered, 9 classes), which is what the paper's 9-class CPSC2018 task must have used.
+CPSC_OLD = ('        elif(self.hparams.finetune_dataset == "cpsc2018"):\n'
+            '            df_mapped = df_mapped[df_mapped["data_length"] >= 5000]\n'
+            '            df_mapped["label"] = df_mapped["labels"].apply(lambda x: multihot_encode(x, len(lbl_itos)))\n')
+CPSC_NEW = ('        elif(self.hparams.finetune_dataset == "cpsc2018"):  # >>> cpsc2018 fix: upstream refers to a non-existent "labels" column\n'
+            '            df_mapped = df_mapped[df_mapped["data_length"] >= 5000]\n'
+            '            lbl_itos = np.array(lbl_itos["label_filtered"])\n'
+            '            df_mapped["label"] = df_mapped["label_filtered_numeric"].apply(lambda x: multihot_encode(x, len(lbl_itos)))\n')
+
 
 def patch_s4(code_dir: Path):
     # two copies of the S4 module: models/s42.py (S4 baseline) and ts/s4_modules/s42.py (ECG-CPC predictor)
@@ -75,6 +87,8 @@ def main(path):
     assert INIT_OLD in s and SETUP_OLD in s, "upstream file changed; patch anchors not found"
     s = HEAD + s
     s = s.replace(INIT_OLD, INIT_NEW, 1).replace(SETUP_OLD, SETUP_NEW, 1)
+    assert CPSC_OLD in s, "cpsc2018 anchor not found"
+    s = s.replace(CPSC_OLD, CPSC_NEW, 1)
     p.write_text(s)
     print("patched:", p)
 
