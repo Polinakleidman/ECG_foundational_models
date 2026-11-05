@@ -71,6 +71,26 @@ harm6 in-distribution on PTB-XL (finetuning_linear): ECG-CPC 0.987, ECGFounder 0
 
 Frozen (paper): PTB-XL (all) ECGFounder 0.927, ECG-JEPA 0.934, ECG-FM 0.884, ECG-CPC 0.931, S4 0.941, Net1D 0.929.
 
+## Frozen encoder (PTB-XL all, linear head on frozen features, 100 epochs)
+
+| Model | paper | ours | Δ vs finetuning (ours) | job |
+|---|---|---|---|---|
+| S4 | 0.941 | 0.938 | −0.004 | 369157 |
+| ECG-JEPA | 0.934 | 0.938 | +0.003 | 369105 |
+| ECG-CPC | 0.931 | 0.933 | −0.015 | 369036 |
+| ECGFounder | 0.927 | 0.928 | −0.006 | 369070 |
+| Net-1D | 0.929 | 0.925 | −0.004 | 370345 |
+
+All five within ±0.004 of the paper (2026-11-04/05). Freezing costs ECG-CPC the most (it was the best model when fine-tuned, it is mid-pack frozen); ECG-JEPA is the only model whose frozen features are as good as its fine-tuned ones, and S4 trained from scratch with a frozen (randomly initialised, then trained? no: upstream "frozen" for from-scratch models still trains the full network) backbone stays on top. "Frozen" for S4/Net-1D is the upstream definition, so those two cells are a sanity check of the mode switch rather than a transfer result.
+
+## In-distribution fine-tuning on the other benchmark datasets (paper Table 4, finetuning_linear)
+
+| Dataset | ECGFounder paper / ours | ECG-JEPA paper / ours | ECG-CPC paper / ours | S4 paper / ours | Net-1D paper / ours |
+|---|---|---|---|---|---|
+| Chapman | 0.968 / 0.969 | 0.972 / 0.967 | 0.962 / re-queued (370476 crashed before training, see plan.md) | 0.963 / 0.964 | 0.953 / pending |
+| CPSC2018 | 0.966 / running | 0.974 / queued | 0.969 / running | 0.962 / running | 0.949 / queued |
+| Georgia, CPSC-Extra, PTB-XL sub, SPH, Ningbo | queued (week-4 queue, 27 lines left on 2026-11-05 08:45) | | | | |
+
 ## Subgroups / calibration (Net-1D, PTB-XL all)
 sex: female 0.933 (n=1132), male 0.924 (n=1066); age <40 0.898, 40-60 0.935, 60-80 0.925, >80 0.894. Pooled ECE 0.002 (dominated by negatives in 71-label multi-hot → per-label ECE implemented in `src/analysis.py`, to be run for all models).
 
