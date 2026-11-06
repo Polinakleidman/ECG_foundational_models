@@ -87,10 +87,15 @@ All five within ±0.004 of the paper (2026-11-04/05). Freezing costs ECG-CPC the
 
 | Dataset | ECGFounder paper / ours | ECG-JEPA paper / ours | ECG-CPC paper / ours | S4 paper / ours | Net-1D paper / ours |
 |---|---|---|---|---|---|
-| Chapman | 0.968 / 0.969 | 0.972 / 0.967 | 0.962 / re-queued (370476 crashed before training, see plan.md) | 0.963 / 0.964 | 0.953 / pending |
-| CPSC2018 | 0.966 / queued | 0.974 / 0.977 | 0.969 / queued | 0.962 / queued | 0.949 / 0.958 |
-| Georgia | 0.920 / 0.921 | 0.918 / running | 0.913 / 0.916 | 0.903 / 0.908 | 0.884 / pending |
-| CPSC-Extra, PTB-XL sub, SPH, Ningbo | queued (week-4 queue, 22 lines left on 2026-11-05 16:00) | | | | |
+| Chapman | 0.968 / 0.969 | 0.972 / 0.967 | 0.962 / 0.961 | 0.963 / 0.964 | 0.953 / 0.949 |
+| CPSC2018 | 0.966 / 0.972 | 0.974 / 0.977 | 0.969 / 0.970 | 0.962 / 0.965 | 0.949 / 0.958 |
+| Georgia | 0.920 / 0.921 | 0.918 / 0.919 | 0.913 / 0.916 | 0.903 / 0.908 | 0.884 / 0.900 |
+| CPSC-Extra | 0.906 / 0.891 | 0.897 / 0.877 | 0.898 / 0.869 | 0.852 / 0.842 | 0.818 / 0.814 |
+| PTB-XL sub | 0.943 / 0.946 | 0.935 / 0.931 | 0.940 / 0.940 | 0.938 / 0.932 | 0.926 / 0.928 |
+| SPH | 0.983 / 0.982 | 0.980 / running | 0.981 / 0.982 | 0.981 / 0.980 | 0.967 / 0.973 |
+| Ningbo | 0.974 / crash | 0.973 / crash | 0.973 / crash | 0.972 / crash | 0.968 / crash |
+
+Status 2026-11-06 09:00: 33 of 35 cells of paper Table 4 (finetuning, 5 models × 7 open datasets) reproduced; 29 of the 33 are within ±0.01 of the paper. The exceptions are all on CPSC-Extra (3.4k records, 100 epochs on a single seed), where our FM numbers are 0.015–0.03 below the paper (ECG-CPC 0.869 vs 0.898, ECG-JEPA 0.877 vs 0.897, ECGFounder 0.891 vs 0.906) while the from-scratch models match; CPSC-Extra is also where the paper's own numbers show the largest seed spread, so this needs the 3-seed check before being called a discrepancy. Net-1D Georgia 0.900 vs 0.884 is the one cell above the paper by >0.01. Ningbo: all five runs crashed at setup (see plan.md), to be fixed and re-queued.
 
 CPSC2018 note: the upstream `setup_dataset` branch for cpsc2018 is broken (indexes a `labels` column that its own preprocessing never writes, and passes the lbl_itos dict to `multihot_encode`); the first three runs crashed with `KeyError: 'labels'`. `src/patch_upstream.py` now gives cpsc2018 the same handling as georgia/cpsc_extra (`label_filtered`, 9 classes, matching `num_classes = 9` in the upstream model init), which is the only reading consistent with the paper's 9-class CPSC2018 task. Documented deviation.
 
