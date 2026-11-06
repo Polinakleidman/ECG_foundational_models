@@ -67,6 +67,15 @@ CPSC_NEW = ('        elif(self.hparams.finetune_dataset == "cpsc2018"):  # >>> c
             '            lbl_itos = np.array(lbl_itos["label_filtered"])\n'
             '            df_mapped["label"] = df_mapped["label_filtered_numeric"].apply(lambda x: multihot_encode(x, len(lbl_itos)))\n')
 
+# Upstream bug (found 2026-11-06): the ningbo branch of __init__ hardcodes num_classes = 68, but prepare_data_ningbo
+# with its default min_cnt=10 yields 66 filtered labels on the PhysioNet 2021 Ningbo release, so every run crashes in
+# the loss ("Target size [64, 66] must be the same as input size [64, 68]"). Take the class count from lbl_itos instead.
+NINGBO_OLD = ('        elif(hparams.finetune_dataset == "ningbo"):\n'
+              '            num_classes = 68\n')
+NINGBO_NEW = ('        elif(hparams.finetune_dataset == "ningbo"):  # >>> ningbo fix: class count from lbl_itos (upstream hardcodes 68)\n'
+              '            import pickle as _pk; from pathlib import Path as _P\n'
+              '            num_classes = len(_pk.load(open(_P(hparams.data.split(",")[0]) / "lbl_itos.pkl", "rb"))["label_filtered"])\n')
+
 
 def patch_s4(code_dir: Path):
     # two copies of the S4 module: models/s42.py (S4 baseline) and ts/s4_modules/s42.py (ECG-CPC predictor)
@@ -89,6 +98,8 @@ def main(path):
     s = s.replace(INIT_OLD, INIT_NEW, 1).replace(SETUP_OLD, SETUP_NEW, 1)
     assert CPSC_OLD in s, "cpsc2018 anchor not found"
     s = s.replace(CPSC_OLD, CPSC_NEW, 1)
+    assert NINGBO_OLD in s, "ningbo anchor not found"
+    s = s.replace(NINGBO_OLD, NINGBO_NEW, 1)
     p.write_text(s)
     print("patched:", p)
 
