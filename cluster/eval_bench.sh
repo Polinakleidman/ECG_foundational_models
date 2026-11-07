@@ -27,6 +27,11 @@ eval "$(sed -n '/^case \$MODEL in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
 source /home/polina.kleidman/myenv/bin/activate  # python 3.12 venv in home (NFS); the Lustre micromamba env hangs since the OST failure
 module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda-12.0}; export PYKEOPS_BUILD_DIR=/home/polina.kleidman/pykeops_build; export S4_CAUCHY=naive
 cd $ROOT/ecg-fm-benchmarking/code
+echo "host: $(hostname)"
+if ! python -c "import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)" 2>/dev/null; then  # broken-GPU-node guard, see run_bench.sh
+  echo "NO_CUDA on $(hostname): re-queueing"; echo "$(hostname)" >> $ROOT/cluster/bad_nodes.txt
+  rm -rf $RUN; echo "eval $MODEL $TRAIN_DS $EVAL_DS $EVAL_MODE $SEED" >> $ROOT/cluster/queue.txt; exit 2
+fi
 python main_lite.py $D $M \
   --epochs 100 --modality ecg --lr 0.001 --batch-size 64 \
   --finetune --eval-mode $EVAL_MODE --eval-only "$CKPT" \

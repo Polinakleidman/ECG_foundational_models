@@ -28,6 +28,13 @@ module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/lo
 
 RUN=$ROOT/outputs/$EVAL_MODE/${MODEL}_${DATASET}_s${SEED}
 mkdir -p $RUN/outputs $RUN/predictions
+# Guard against nodes whose GPU driver is broken (2026-11-06: four jobs died with "No supported gpu backend found!"):
+# remember the node, put the line back into the queue (the runner excludes nodes listed in cluster/bad_nodes.txt), exit.
+echo "host: $(hostname)"
+if ! python -c "import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)" 2>/dev/null; then
+  echo "NO_CUDA on $(hostname): re-queueing"; echo "$(hostname)" >> $ROOT/cluster/bad_nodes.txt
+  rm -rf $RUN; echo "$MODEL $DATASET $EVAL_MODE $SEED $EXTRA" >> $ROOT/cluster/queue.txt; exit 2
+fi
 echo "run: $MODEL $DATASET $EVAL_MODE seed=$SEED extra=[$EXTRA] -> $RUN"
 
 case $DATASET in

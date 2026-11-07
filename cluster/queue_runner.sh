@@ -50,10 +50,11 @@ EOF
     if [ -n "$sel" ]; then
       idx=${sel%%|*}; rest=${sel#*|}; status=${rest%%|*}; line=${rest#*|}
       set -- $line
+      EXC=""; [ -s $ROOT/cluster/bad_nodes.txt ] && EXC="--exclude=$(sort -u $ROOT/cluster/bad_nodes.txt | paste -sd,)"  # nodes with a broken GPU driver
       case $status in
         done) echo "$(date +%H:%M) skip done: $line";;
-        eval) shift; out=$(sbatch --job-name=x_${1}_${3} $ROOT/cluster/eval_bench.sh "$@" 2>&1); echo "$(date +%H:%M) $out <- $line";;
-        run)  out=$(sbatch --job-name=${1}_${2}_${3:0:4} $ROOT/cluster/run_bench.sh "$@" 2>&1); echo "$(date +%H:%M) $out <- $line";;
+        eval) shift; out=$(sbatch $EXC --job-name=x_${1}_${3} $ROOT/cluster/eval_bench.sh "$@" 2>&1); echo "$(date +%H:%M) $out <- $line";;
+        run)  out=$(sbatch $EXC --job-name=${1}_${2}_${3:0:4} $ROOT/cluster/run_bench.sh "$@" 2>&1); echo "$(date +%H:%M) $out <- $line";;
       esac
       case "$status:$out" in run:*Submitted*|eval:*Submitted*|done:*)
         python3 - "$Q" "$DONE" "$idx" <<'EOF'
