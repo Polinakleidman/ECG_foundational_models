@@ -1,6 +1,6 @@
 # Results log
 
-Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-04.csv` (56 runs from the home copy, produced by `src/collect.py`; 3 runs whose prediction files were on dead Lustre OSTs are no longer included).
+Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-08.csv` (96 runs, produced by `src/collect.py` on the home copy; the earlier `results_2026-11-04.csv` is kept).
 
 ## Reproduction (in-distribution, finetuning_linear)
 
@@ -93,9 +93,9 @@ All five within ±0.004 of the paper (2026-11-04/05). Freezing costs ECG-CPC the
 | CPSC-Extra | 0.906 / 0.891 | 0.897 / 0.877 | 0.898 / 0.869 | 0.852 / 0.842 | 0.818 / 0.814 |
 | PTB-XL sub | 0.943 / 0.946 | 0.935 / 0.931 | 0.940 / 0.940 | 0.938 / 0.932 | 0.926 / 0.928 |
 | SPH | 0.983 / 0.982 | 0.980 / 0.979 | 0.981 / 0.982 | 0.981 / 0.980 | 0.967 / 0.973 |
-| Ningbo | 0.974 / re-queued | 0.973 / re-queued | 0.973 / re-queued | 0.972 / re-queued | 0.968 / re-queued |
+| Ningbo | 0.974 / 0.976 | 0.973 / 0.975 | 0.973 / 0.974 | 0.972 / 0.969 | 0.968 / 0.967 |
 
-Status 2026-11-06 11:00: 34 of 35 cells of paper Table 4 (finetuning, 5 models × 7 open datasets) reproduced; 30 of the 34 are within ±0.01 of the paper. The exceptions are all on CPSC-Extra (3.4k records, 100 epochs on a single seed), where our FM numbers are 0.015–0.03 below the paper (ECG-CPC 0.869 vs 0.898, ECG-JEPA 0.877 vs 0.897, ECGFounder 0.891 vs 0.906) while the from-scratch models match; CPSC-Extra is also where the paper's own numbers show the largest seed spread, so this needs the 3-seed check before being called a discrepancy. Net-1D Georgia 0.900 vs 0.884 is the one cell above the paper by >0.01. Ningbo: all five runs crashed because the upstream model init hardcodes 68 classes while the upstream preprocessing (min_cnt=10) yields 66 labels on the PhysioNet-2021 Ningbo release; `src/patch_upstream.py` now takes the class count from `lbl_itos.pkl` (documented deviation, re-queued 2026-11-06).
+Status 2026-11-08: all 35 cells of paper Table 4 (finetuning, 5 models × 7 open datasets) reproduced; 31 of 35 within ±0.01 of the paper. The exceptions are all on CPSC-Extra (3.4k records, 100 epochs on a single seed), where our FM numbers are 0.015–0.03 below the paper (ECG-CPC 0.869 vs 0.898, ECG-JEPA 0.877 vs 0.897, ECGFounder 0.891 vs 0.906) while the from-scratch models match; CPSC-Extra is also where the paper's own numbers show the largest seed spread, so this needs the 3-seed check before being called a discrepancy. Net-1D Georgia 0.900 vs 0.884 is the one cell above the paper by >0.01. Ningbo: all five runs crashed because the upstream model init hardcodes 68 classes while the upstream preprocessing (min_cnt=10) yields 66 labels on the PhysioNet-2021 Ningbo release; `src/patch_upstream.py` now takes the class count from `lbl_itos.pkl` (documented deviation, re-queued 2026-11-06).
 
 CPSC2018 note: the upstream `setup_dataset` branch for cpsc2018 is broken (indexes a `labels` column that its own preprocessing never writes, and passes the lbl_itos dict to `multihot_encode`); the first three runs crashed with `KeyError: 'labels'`. `src/patch_upstream.py` now gives cpsc2018 the same handling as georgia/cpsc_extra (`label_filtered`, 9 classes, matching `num_classes = 9` in the upstream model init), which is the only reading consistent with the paper's 9-class CPSC2018 task. Documented deviation.
 
@@ -107,4 +107,4 @@ sex: female 0.933 (n=1132), male 0.924 (n=1066); age <40 0.898, 40-60 0.935, 60-
 - 2026-11-02 after the Lustre recovery (venv `~/myenv`, fresh code clone, rebuilt PTB-XL lbl_itos.pkl): the same eval-only check (job 362115) gives 0.92952 agg / 0.91494 noagg → pipeline identical to before the outage.
 - 2026-11-03 ECG-JEPA harm6_ptbxl retrained after its checkpoint was lost: 0.9850 vs 0.985 before (job 365387).
 
-Figures: `python src/figures.py notes/results_2026-11-04.csv figures/`.
+Figures: `python src/figures.py notes/results_2026-11-08.csv figures/`.
