@@ -1,0 +1,172 @@
+# week-5 queue (2026-11-08): repeats for seed spread, CODE-15% training (10 folds, 50 epochs), Chagas, PTB-XL-all repeats
+# 1. CPSC-Extra repeats (the only Table-4 cells >0.01 off the paper)
+cpc cpsc_extra finetuning_linear 1
+s4 cpsc_extra finetuning_linear 1
+ecg_founder cpsc_extra finetuning_linear 1
+ecg_jepa_multiblock cpsc_extra finetuning_linear 1
+net1d cpsc_extra finetuning_linear 1
+cpc cpsc_extra finetuning_linear 2
+s4 cpsc_extra finetuning_linear 2
+ecg_founder cpsc_extra finetuning_linear 2
+ecg_jepa_multiblock cpsc_extra finetuning_linear 2
+net1d cpsc_extra finetuning_linear 2
+# 2. Chongqing ACS repeats (unseen task, error bars)
+cpc acs_chongqing finetuning_linear 1
+s4 acs_chongqing finetuning_linear 1
+ecg_founder acs_chongqing finetuning_linear 1
+ecg_jepa_multiblock acs_chongqing finetuning_linear 1
+net1d acs_chongqing finetuning_linear 1
+cpc acs_chongqing finetuning_linear 2
+s4 acs_chongqing finetuning_linear 2
+ecg_founder acs_chongqing finetuning_linear 2
+ecg_jepa_multiblock acs_chongqing finetuning_linear 2
+net1d acs_chongqing finetuning_linear 2
+# 3. harm6 PTB-XL repeats + cross-domain evals (error bars for the main contribution)
+cpc harm6_ptbxl finetuning_linear 1
+s4 harm6_ptbxl finetuning_linear 1
+ecg_founder harm6_ptbxl finetuning_linear 1
+ecg_jepa_multiblock harm6_ptbxl finetuning_linear 1
+net1d harm6_ptbxl finetuning_linear 1
+cpc harm6_ptbxl finetuning_linear 2
+s4 harm6_ptbxl finetuning_linear 2
+ecg_founder harm6_ptbxl finetuning_linear 2
+ecg_jepa_multiblock harm6_ptbxl finetuning_linear 2
+net1d harm6_ptbxl finetuning_linear 2
+eval cpc harm6_ptbxl harm6_sph finetuning_linear 1
+eval cpc harm6_ptbxl harm6_chapman finetuning_linear 1
+eval cpc harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval cpc harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval cpc harm6_ptbxl harm6_georgia finetuning_linear 1
+eval cpc harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval cpc harm6_ptbxl harm6_code15 finetuning_linear 1
+eval s4 harm6_ptbxl harm6_sph finetuning_linear 1
+eval s4 harm6_ptbxl harm6_chapman finetuning_linear 1
+eval s4 harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval s4 harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval s4 harm6_ptbxl harm6_georgia finetuning_linear 1
+eval s4 harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval s4 harm6_ptbxl harm6_code15 finetuning_linear 1
+eval ecg_founder harm6_ptbxl harm6_sph finetuning_linear 1
+eval ecg_founder harm6_ptbxl harm6_chapman finetuning_linear 1
+eval ecg_founder harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval ecg_founder harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval ecg_founder harm6_ptbxl harm6_georgia finetuning_linear 1
+eval ecg_founder harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval ecg_founder harm6_ptbxl harm6_code15 finetuning_linear 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_sph finetuning_linear 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_chapman finetuning_linear 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_georgia finetuning_linear 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15 finetuning_linear 1
+eval net1d harm6_ptbxl harm6_sph finetuning_linear 1
+eval net1d harm6_ptbxl harm6_chapman finetuning_linear 1
+eval net1d harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval net1d harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval net1d harm6_ptbxl harm6_georgia finetuning_linear 1
+eval net1d harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval net1d harm6_ptbxl harm6_code15 finetuning_linear 1
+eval cpc harm6_ptbxl harm6_sph finetuning_linear 2
+eval cpc harm6_ptbxl harm6_chapman finetuning_linear 2
+eval cpc harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval cpc harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval cpc harm6_ptbxl harm6_georgia finetuning_linear 2
+eval cpc harm6_ptbxl harm6_ningbo finetuning_linear 2
+eval cpc harm6_ptbxl harm6_code15 finetuning_linear 2
+eval s4 harm6_ptbxl harm6_sph finetuning_linear 2
+eval s4 harm6_ptbxl harm6_chapman finetuning_linear 2
+eval s4 harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval s4 harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval s4 harm6_ptbxl harm6_georgia finetuning_linear 2
+eval s4 harm6_ptbxl harm6_ningbo finetuning_linear 2
+eval s4 harm6_ptbxl harm6_code15 finetuning_linear 2
+eval ecg_founder harm6_ptbxl harm6_sph finetuning_linear 2
+eval ecg_founder harm6_ptbxl harm6_chapman finetuning_linear 2
+eval ecg_founder harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval ecg_founder harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval ecg_founder harm6_ptbxl harm6_georgia finetuning_linear 2
+eval ecg_founder harm6_ptbxl harm6_ningbo finetuning_linear 2
+eval ecg_founder harm6_ptbxl harm6_code15 finetuning_linear 2
+eval ecg_jepa_multiblock harm6_ptbxl harm6_sph finetuning_linear 2
+eval ecg_jepa_multiblock harm6_ptbxl harm6_chapman finetuning_linear 2
+eval ecg_jepa_multiblock harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval ecg_jepa_multiblock harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval ecg_jepa_multiblock harm6_ptbxl harm6_georgia finetuning_linear 2
+eval ecg_jepa_multiblock harm6_ptbxl harm6_ningbo finetuning_linear 2
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15 finetuning_linear 2
+eval net1d harm6_ptbxl harm6_sph finetuning_linear 2
+eval net1d harm6_ptbxl harm6_chapman finetuning_linear 2
+eval net1d harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval net1d harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval net1d harm6_ptbxl harm6_georgia finetuning_linear 2
+eval net1d harm6_ptbxl harm6_ningbo finetuning_linear 2
+eval net1d harm6_ptbxl harm6_code15 finetuning_linear 2
+# 4. CODE-15% in-distribution (harm6 = CODE label set; 10 train folds, 50 epochs) + reverse transfer evals
+cpc harm6_code15 finetuning_linear 0 --epochs 50
+s4 harm6_code15 finetuning_linear 0 --epochs 50
+ecg_founder harm6_code15 finetuning_linear 0 --epochs 50
+ecg_jepa_multiblock harm6_code15 finetuning_linear 0 --epochs 50
+net1d harm6_code15 finetuning_linear 0 --epochs 50
+eval cpc harm6_code15 harm6_ptbxl finetuning_linear 0
+eval cpc harm6_code15 harm6_sph finetuning_linear 0
+eval cpc harm6_code15 harm6_chapman finetuning_linear 0
+eval cpc harm6_code15 harm6_cpsc2018 finetuning_linear 0
+eval cpc harm6_code15 harm6_cpsc_extra finetuning_linear 0
+eval cpc harm6_code15 harm6_georgia finetuning_linear 0
+eval cpc harm6_code15 harm6_ningbo finetuning_linear 0
+eval s4 harm6_code15 harm6_ptbxl finetuning_linear 0
+eval s4 harm6_code15 harm6_sph finetuning_linear 0
+eval s4 harm6_code15 harm6_chapman finetuning_linear 0
+eval s4 harm6_code15 harm6_cpsc2018 finetuning_linear 0
+eval s4 harm6_code15 harm6_cpsc_extra finetuning_linear 0
+eval s4 harm6_code15 harm6_georgia finetuning_linear 0
+eval s4 harm6_code15 harm6_ningbo finetuning_linear 0
+eval ecg_founder harm6_code15 harm6_ptbxl finetuning_linear 0
+eval ecg_founder harm6_code15 harm6_sph finetuning_linear 0
+eval ecg_founder harm6_code15 harm6_chapman finetuning_linear 0
+eval ecg_founder harm6_code15 harm6_cpsc2018 finetuning_linear 0
+eval ecg_founder harm6_code15 harm6_cpsc_extra finetuning_linear 0
+eval ecg_founder harm6_code15 harm6_georgia finetuning_linear 0
+eval ecg_founder harm6_code15 harm6_ningbo finetuning_linear 0
+eval ecg_jepa_multiblock harm6_code15 harm6_ptbxl finetuning_linear 0
+eval ecg_jepa_multiblock harm6_code15 harm6_sph finetuning_linear 0
+eval ecg_jepa_multiblock harm6_code15 harm6_chapman finetuning_linear 0
+eval ecg_jepa_multiblock harm6_code15 harm6_cpsc2018 finetuning_linear 0
+eval ecg_jepa_multiblock harm6_code15 harm6_cpsc_extra finetuning_linear 0
+eval ecg_jepa_multiblock harm6_code15 harm6_georgia finetuning_linear 0
+eval ecg_jepa_multiblock harm6_code15 harm6_ningbo finetuning_linear 0
+eval net1d harm6_code15 harm6_ptbxl finetuning_linear 0
+eval net1d harm6_code15 harm6_sph finetuning_linear 0
+eval net1d harm6_code15 harm6_chapman finetuning_linear 0
+eval net1d harm6_code15 harm6_cpsc2018 finetuning_linear 0
+eval net1d harm6_code15 harm6_cpsc_extra finetuning_linear 0
+eval net1d harm6_code15 harm6_georgia finetuning_linear 0
+eval net1d harm6_code15 harm6_ningbo finetuning_linear 0
+# 5. Chagas: train on CODE-15% self-reported labels, eval sensitivity on SaMi-Trop, specificity on PTB-XL
+cpc chagas_code15 finetuning_linear 0 --epochs 50
+s4 chagas_code15 finetuning_linear 0 --epochs 50
+ecg_founder chagas_code15 finetuning_linear 0 --epochs 50
+ecg_jepa_multiblock chagas_code15 finetuning_linear 0 --epochs 50
+net1d chagas_code15 finetuning_linear 0 --epochs 50
+eval cpc chagas_code15 chagas_samitrop finetuning_linear 0
+eval cpc chagas_code15 chagas_ptbxl finetuning_linear 0
+eval s4 chagas_code15 chagas_samitrop finetuning_linear 0
+eval s4 chagas_code15 chagas_ptbxl finetuning_linear 0
+eval ecg_founder chagas_code15 chagas_samitrop finetuning_linear 0
+eval ecg_founder chagas_code15 chagas_ptbxl finetuning_linear 0
+eval ecg_jepa_multiblock chagas_code15 chagas_samitrop finetuning_linear 0
+eval ecg_jepa_multiblock chagas_code15 chagas_ptbxl finetuning_linear 0
+eval net1d chagas_code15 chagas_samitrop finetuning_linear 0
+eval net1d chagas_code15 chagas_ptbxl finetuning_linear 0
+# 6. PTB-XL all repeats (headline reproduction cells)
+cpc ptbxl_all finetuning_linear 1
+s4 ptbxl_all finetuning_linear 1
+ecg_founder ptbxl_all finetuning_linear 1
+ecg_jepa_multiblock ptbxl_all finetuning_linear 1
+net1d ptbxl_all finetuning_linear 1
+cpc ptbxl_all finetuning_linear 2
+s4 ptbxl_all finetuning_linear 2
+ecg_founder ptbxl_all finetuning_linear 2
+ecg_jepa_multiblock ptbxl_all finetuning_linear 2
+net1d ptbxl_all finetuning_linear 2

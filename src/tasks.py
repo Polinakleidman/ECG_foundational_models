@@ -8,6 +8,7 @@ Names:
   chagas_ptbxl      PTB-XL, all negative (evaluation only: specificity)
   acs_chongqing     Chongqing ACS 2026: [STEMI, NSTEMI, UA, OMI, AMI, CTO]
 """
+import os
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +16,13 @@ import pandas as pd
 
 import harm6
 
-RAW = Path("/l/users/polina.kleidman/ecg-fm-ood/data/raw")
+# Label files live in the NFS home copy (Lustre /l/users is unreliable since 2026-10-30, see notes/plan.md).
+LABELS = Path("/home/polina.kleidman/ecg-fm-ood/data/labels")
+# CODE-15% has 345k ECGs in 100 strat folds (train = folds < 98, val = 98, test = 99 in the upstream split). 100 epochs
+# on 338k records do not fit the 12 h job limit (ECG-JEPA alone needs ~85 min/epoch), so CODE-15% *training* tasks
+# keep only the first CODE15_TRAIN_FOLDS folds (default 10 -> ~34.5k records, 2x PTB-XL) plus the val/test folds.
+# Evaluation-only use (cross-domain on the test fold) is unaffected. Documented protocol deviation.
+CODE15_TRAIN_FOLDS = int(os.environ.get("CODE15_TRAIN_FOLDS", "10"))
 CHAGAS = ["CHAGAS"]
 ACS = ["STEMI", "NSTEMI", "UA", "OMI", "AMI", "CTO"]
 
@@ -24,9 +31,17 @@ def _vec(x):
     return np.asarray(x, dtype=np.float32)
 
 
+def code15_subset(df):
+    """Keep CODE-15% training folds < CODE15_TRAIN_FOLDS plus the upstream val/test folds (max-1, max)."""
+    if "strat_fold" not in df or df.strat_fold.max() < 90:
+        return df
+    mx = df.strat_fold.max()
+    return df[(df.strat_fold < CODE15_TRAIN_FOLDS) | (df.strat_fold >= mx - 1)]
+
+
 def chagas_code15(df):
-    lab = pd.read_csv(RAW / "chagas" / "code15_chagas_labels.csv").set_index("exam_id")["chagas"]
-    df = df[df.strat_fold >= 0]
+    lab = pd.read_csv(LABELS / "code15_chagas_labels.csv").set_index("exam_id")["chagas"]
+    df = code15_subset(df[df.strat_fold >= 0])
     df = df[df["data_length"] >= 4000] if "data_length" in df else df
     key = "id_exam" if "id_exam" in df.columns else "exam_id"
     y = df[key].map(lab)
@@ -50,6 +65,8 @@ def acs_chongqing(df):
 
 
 def harm6_factory(ds):
+    if ds == "code15":
+        return lambda df: harm6.prepare(code15_subset(df), ds)
     return lambda df: harm6.prepare(df, ds)
 
 
