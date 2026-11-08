@@ -41,8 +41,9 @@ def code15_subset(df):
 
 def chagas_code15(df):
     lab = pd.read_csv(LABELS / "code15_chagas_labels.csv").set_index("exam_id")["chagas"]
+    # No record-length filter: 61% of CODE-15% traces are 2934 samples (7.3 s at 400 Hz) and they hold 95% of the
+    # Chagas positives (6242 of 6559; the 4096-sample traces have 317). Training uses 2.5 s crops anyway.
     df = code15_subset(df[df.strat_fold >= 0])
-    df = df[df["data_length"] >= 4000] if "data_length" in df else df
     key = "id_exam" if "id_exam" in df.columns else "exam_id"
     y = df[key].map(lab)
     df = df[y.notna()].copy()
