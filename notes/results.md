@@ -20,17 +20,17 @@ Summary (2026-11-04): 10 of 10 cells within ±0.006 of the paper. Ordering on PT
 
 ![Chongqing ACS per label](../figures/acs_chongqing.png)
 
-Means over independent repetitions (runs 0 and 1; run 2 and ECG-JEPA run 1 still queued, 2026-11-09). Individual macro-AUROC values in brackets.
+Means over independent repetitions (three runs for ECG-CPC, S4, ECGFounder; two for ECG-JEPA and Net-1D, whose third runs are queued, 2026-11-09). Individual macro-AUROC values in brackets.
 
 | Model | macro-AUROC (runs) | AUPRC | STEMI | NSTEMI | UA | OMI | AMI | CTO |
 |---|---|---|---|---|---|---|---|---|
-| ECG-CPC | 0.834 (0.833, 0.836) | 0.589 | 0.934 | 0.812 | 0.776 | 0.869 | 0.893 | 0.723 |
-| ECG-JEPA | 0.825 (0.825) | 0.586 | 0.923 | 0.769 | 0.817 | 0.867 | 0.873 | 0.702 |
-| S4 | 0.821 (0.820, 0.821) | 0.573 | 0.925 | 0.802 | 0.783 | 0.859 | 0.882 | 0.675 |
-| ECGFounder | 0.813 (0.814, 0.812) | 0.551 | 0.926 | 0.760 | 0.763 | 0.851 | 0.865 | 0.713 |
-| Net-1D | 0.807 (0.808, 0.805) | 0.548 | 0.911 | 0.779 | 0.821 | 0.837 | 0.868 | 0.627 |
+| ECG-CPC | 0.832 (0.833, 0.836, 0.828) | 0.587 | 0.933 | 0.808 | 0.767 | 0.868 | 0.892 | 0.724 |
+| ECG-JEPA | 0.825 (0.825, 0.824) | 0.586 | 0.923 | 0.778 | 0.797 | 0.871 | 0.877 | 0.700 |
+| S4 | 0.823 (0.820, 0.821, 0.826) | 0.575 | 0.927 | 0.804 | 0.783 | 0.861 | 0.883 | 0.678 |
+| ECGFounder | 0.813 (0.814, 0.812, 0.814) | 0.554 | 0.925 | 0.757 | 0.767 | 0.853 | 0.865 | 0.712 |
+| Net-1D | 0.807 (0.808, 0.805) | 0.548 | 0.911 | 0.779 | 0.821 | 0.837 | 0.867 | 0.627 |
 
-Run-to-run spread on the macro-AUROC is 0.001–0.003 for every model, so the ranking ECG-CPC > ECG-JEPA > S4 > ECGFounder > Net-1D is stable; the gaps between neighbours (0.004–0.013) are nevertheless small. (An earlier S4 run whose checkpoint was lost on a dead OST scored 0.827, i.e. seed spread for S4 can reach 0.007.) STEMI is easy for every model, CTO (chronic total occlusion) is close to unreadable from the ECG. Same picture as the paper's "reality check": FMs do not separate from S4 on a task none of them saw in pretraining.
+Run-to-run spread on the macro-AUROC is ≤ 0.008 (range) for every model, so the ranking ECG-CPC > ECG-JEPA ≈ S4 > ECGFounder > Net-1D is stable; the gaps between neighbours (0.002–0.010) are nevertheless smaller than the ±0.02 bootstrap CI of a single run (see the calibration section). (An earlier S4 run whose checkpoint was lost on a dead OST scored 0.827, i.e. seed spread for S4 can reach 0.007.) STEMI is easy for every model, CTO (chronic total occlusion) is close to unreadable from the ECG. Same picture as the paper's "reality check": FMs do not separate from S4 on a task none of them saw in pretraining.
 
 ## Cross-domain transfer (harm6: 1AVB, RBBB, LBBB, SBRAD, AFIB, STACH; trained on PTB-XL, eval-only elsewhere)
 
