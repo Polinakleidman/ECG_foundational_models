@@ -19,6 +19,8 @@ for js in sorted(ROOT.glob("outputs/**/analysis.json")):
     rel = run_dir.relative_to(ROOT / "outputs")
     kind = "xdomain" if rel.parts[0] == "xdomain" else "train"
     mode = rel.parts[1] if kind == "xdomain" else rel.parts[0]
+    if mode == "bad_ost":  # see collect.py
+        kind, mode = ("xdomain" if "__" in rel.parts[-1] else "train"), "finetuning_linear"
     m = RUN_RE.match(run_dir.name)
     if not m:
         print("unparsed:", run_dir.name); continue

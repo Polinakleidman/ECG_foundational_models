@@ -104,8 +104,39 @@ Status 2026-11-09: all 35 cells of paper Table 4 (finetuning, 5 models × 7 open
 
 CPSC2018 note: the upstream `setup_dataset` branch for cpsc2018 is broken (indexes a `labels` column that its own preprocessing never writes, and passes the lbl_itos dict to `multihot_encode`); the first three runs crashed with `KeyError: 'labels'`. `src/patch_upstream.py` now gives cpsc2018 the same handling as georgia/cpsc_extra (`label_filtered`, 9 classes, matching `num_classes = 9` in the upstream model init), which is the only reading consistent with the paper's 9-class CPSC2018 task. Documented deviation.
 
-## Subgroups / calibration (Net-1D, PTB-XL all)
-sex: female 0.933 (n=1132), male 0.924 (n=1066); age <40 0.898, 40-60 0.935, 60-80 0.925, >80 0.894. Pooled ECE 0.002 (dominated by negatives in 71-label multi-hot → per-label ECE implemented in `src/analysis.py`, to be run for all models).
+## Calibration, confidence intervals and subgroups (all runs; `src/analysis.py --auto`, `notes/analysis_2026-11-09.csv`)
+
+Per run: 95 % bootstrap CI of the macro-AUROC (200 resamples of test records), pooled ECE and macro ECE (ECE per label, averaged over labels with positives; 15 bins), and macro-AUROC per sex and age bin (<40, 40–60, 60–80, >80; bins with <50 test records dropped). Test metadata is aligned by replaying the upstream test-fold selection (all 110 runs aligned).
+
+**PTB-XL all, fine-tuning (71 labels, n=2198; test age bins n=310/657/922/275).**
+
+| Model | AUROC [95 % CI] | macro ECE | female | male | <40 | 40–60 | 60–80 | >80 |
+|---|---|---|---|---|---|---|---|---|
+| ECG-CPC | 0.947 [0.941, 0.953] | 0.010 | 0.947 | 0.945 | 0.934 | 0.945 | 0.946 | 0.907 |
+| S4 | 0.943 [0.934, 0.949] | 0.010 | 0.945 | 0.940 | 0.930 | 0.942 | 0.937 | 0.910 |
+| ECG-JEPA | 0.934 [0.925, 0.944] | 0.010 | 0.938 | 0.934 | 0.921 | 0.948 | 0.927 | 0.902 |
+| ECGFounder | 0.934 [0.925, 0.944] | 0.008 | 0.941 | 0.927 | 0.925 | 0.954 | 0.926 | 0.903 |
+| Net-1D | 0.930 [0.919, 0.938] | 0.009 | 0.933 | 0.924 | 0.898 | 0.936 | 0.926 | 0.894 |
+
+CI half-widths are 0.005–0.010, so the S4/ECG-CPC vs ECGFounder/ECG-JEPA gap (≈0.01) is at the edge of significance on a single seed and the FM-vs-Net-1D gap is not significant for ECGFounder/ECG-JEPA. All models are well calibrated in distribution (macro ECE ≤ 0.010). Sex gap ≤ 0.014 (ECGFounder the largest). Patients >80 are the weakest group for every model (−0.03 to −0.04 vs the overall), <40 the second weakest; no model closes the age gap.
+
+**harm6 in distribution (PTB-XL, 6 labels):** AUROC 0.982–0.987, macro ECE 0.007–0.010, sex gap ≤ 0.005, age-bin spread ≤ 0.015 for every model — the harmonised task is easy and fair in distribution.
+
+**harm6 under shift: CODE-15% (n=1361, trained on PTB-XL, seed 0).**
+
+| Model | AUROC [95 % CI] | macro ECE | worst-label ECE | female | male | <40 (n=450) | 40–60 | 60–80 | >80 (n=104) |
+|---|---|---|---|---|---|---|---|---|---|
+| ECG-JEPA * | 0.984 [0.974, 0.989] | 0.011 | STACH 0.016 | 0.990 | 0.978 | 0.993 | 0.972 | 0.984 | 0.962 |
+| ECGFounder | 0.913 [0.889, 0.930] | **0.080** | AFIB 0.138 | 0.923 | 0.907 | 0.813 | 0.906 | 0.909 | 0.905 |
+| ECG-CPC | 0.885 [0.851, 0.908] | 0.021 | LBBB 0.055 | **0.947** | **0.846** | 0.837 | 0.849 | 0.892 | 0.830 |
+| S4 | 0.849 [0.798, 0.882] | 0.023 | AFIB 0.052 | 0.872 | 0.825 | 0.890 | 0.843 | 0.860 | 0.735 |
+| Net-1D | 0.729 [0.672, 0.774] | 0.041 | LBBB 0.099 | 0.778 | 0.680 | 0.604 | 0.751 | 0.719 | 0.745 |
+
+Three things appear under shift that are absent in distribution. (1) Calibration breaks for ECGFounder: its macro ECE rises from 0.007 to 0.080 (AFIB 0.138, every label ≥ 0.046) although its AUROC is the best among the clean models — its probabilities are systematically off on the Brazilian device/amplitude scale, while ECG-CPC and S4 stay at ECE ≈ 0.02. (2) A sex gap opens: ECG-CPC 0.947 (f) vs 0.846 (m), Net-1D 0.778 vs 0.680, S4 0.872 vs 0.825; the in-distribution gap for the same models is ≤ 0.005. (3) Age-group reliability diverges by model (ECGFounder loses most on <40, S4 and ECG-CPC on >80). The CIs on CODE-15% are wide (±0.02 to ±0.05) because only 1361 10-s records survive the upstream length cut, so ECGFounder vs ECG-CPC vs S4 are not separable on this single seed; the all-lengths evaluation (`harm6_code15all`, n≈3.4k) and seeds 1–2 are queued. \* ECG-JEPA saw CODE-15% in pretraining.
+
+Other targets (macro ECE, seed 0): SPH 0.018–0.020, CPSC-Extra 0.023–0.032, Georgia 0.034–0.040, CPSC2018 0.052–0.070, Chapman 0.066–0.072, Ningbo 0.089–0.107 for all models — the two Chapman-family sets are the worst-calibrated targets for everyone, i.e. calibration under shift is a property of the target's label prevalence more than of the model, with the single exception of ECGFounder on CODE-15%.
+
+**Chongqing ACS (n=946; 291 female / 655 male; age 40–60 n=227, 60–80 n=607, >80 n=95; <40 too small).** Macro ECE 0.089–0.104 for every model, driven by UA (unstable angina): ECE 0.27–0.40, the other five labels ≤ 0.09 — UA is both the least predictable label and the one where every model is over-confident. CIs are ±0.02, wider than every between-model gap, so the ranking on this task is not statistically resolved by one or two runs. Women are easier than men for every model and both runs (female 0.84–0.87 vs male 0.78–0.82, gap 0.04–0.07), and 40–60-year-olds are the hardest age group (0.75–0.80 vs 0.82–0.85 for 60–80).
 
 ## Pipeline checks
 - eval-only smoke test (job 352136): Net-1D best ckpt trained on ptbxl_all re-evaluated on ptbxl_all via `cluster/eval_bench.sh` → 0.92951 agg (training run reported 0.92952). Cross-domain path validated.
