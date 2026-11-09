@@ -122,6 +122,8 @@ CI half-widths are 0.005–0.010, so the S4/ECG-CPC vs ECGFounder/ECG-JEPA gap (
 
 **harm6 in distribution (PTB-XL, 6 labels):** AUROC 0.982–0.987, macro ECE 0.007–0.010, sex gap ≤ 0.005, age-bin spread ≤ 0.015 for every model — the harmonised task is easy and fair in distribution.
 
+![Calibration and sex gap under shift](../figures/shift_calibration.png)
+
 **harm6 under shift: CODE-15% (n=1361, trained on PTB-XL, seed 0).**
 
 | Model | AUROC [95 % CI] | macro ECE | worst-label ECE | female | male | <40 (n=450) | 40–60 | 60–80 | >80 (n=104) |

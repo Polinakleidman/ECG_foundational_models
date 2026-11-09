@@ -132,5 +132,30 @@ def main(csv, out):
     print("figures written to", out)
 
 
+def calibration(analysis_csv, out):
+    """Shift vs in-distribution: macro ECE and female-minus-male AUROC gap (harm6, trained on PTB-XL, seed 0)."""
+    df = pd.read_csv(analysis_csv); out = Path(out)
+    sel = (df.train == "harm6_ptbxl") & (df.seed == 0) & (df.ratio == 100)
+    ind = df[sel & (df.kind == "train")]; shift = df[sel & (df.kind == "xdomain") & (df["eval"] == "harm6_code15")]
+    groups = ["PTB-XL (in-distribution)", "CODE-15% (shift)"]
+    ece, gap = {}, {}
+    for g, d in zip(groups, [ind, shift]):
+        for _, r in d.iterrows():
+            ece[(g, r["model"])] = r["macro_ece"]
+            gap[(g, r["model"])] = r["auroc[sex=female]"] - r["auroc[sex=male]"]
+    series = [(m, NAME[m] + (" *" if m == "ecg_jepa_multiblock" else ""), C[m]) for m in ORDER if (groups[0], m) in ece]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.0))
+    grouped(axes[0], groups, series, ece, ylim=(0, 0.1), fmt="{:.3f}", ylabel="macro ECE (lower is better)")
+    axes[0].set_title("Calibration", fontsize=10, loc="left")
+    grouped(axes[1], groups, series, gap, ylim=(-0.02, 0.12), fmt="{:+.2f}", ylabel="AUROC female − male")
+    axes[1].axhline(0, color="#c3c2b7", linewidth=0.8); axes[1].set_title("Sex gap", fontsize=10, loc="left")
+    legend_below(axes[0], len(series))
+    fig.text(0.99, 0.01, "* ECG-JEPA was pretrained on CODE-15%", ha="right", fontsize=7.5, color="#52514e")
+    fig.tight_layout(rect=(0, 0.04, 1, 1)); fig.savefig(out / "shift_calibration.png", dpi=160); plt.close(fig)
+    print("figure written:", out / "shift_calibration.png")
+
+
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2])
+    if len(sys.argv) > 3:
+        calibration(sys.argv[3], sys.argv[2])
