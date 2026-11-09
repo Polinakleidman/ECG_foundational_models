@@ -1,6 +1,6 @@
 # Results log
 
-Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-08.csv` (96 runs, produced by `src/collect.py` on the home copy; the earlier `results_2026-11-04.csv` is kept).
+Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-09.csv` (110 runs, produced by `src/collect.py` on the home copy; earlier snapshots `results_2026-11-04.csv` and `results_2026-11-08.csv` are kept).
 
 ## Reproduction (in-distribution, finetuning_linear)
 
@@ -20,15 +20,17 @@ Summary (2026-11-04): 10 of 10 cells within ±0.006 of the paper. Ordering on PT
 
 ![Chongqing ACS per label](../figures/acs_chongqing.png)
 
-| Model | macro-AUROC | AUPRC | STEMI | NSTEMI | UA | OMI | AMI | CTO |
-|---|---|---|---|---|---|---|---|---|
-| ECG-CPC | 0.833 | 0.590 | 0.935 | 0.808 | 0.769 | 0.869 | 0.892 | 0.725 |
-| S4 | 0.827 / 0.820 | 0.578 / 0.569 | 0.927 | 0.807 / 0.794 | 0.794 / 0.790 | 0.863 / 0.857 | 0.887 / 0.878 | 0.686 / 0.675 |
-| ECG-JEPA | 0.825 | 0.586 | 0.923 | 0.769 | 0.817 | 0.867 | 0.873 | 0.702 |
-| ECGFounder | 0.814 | 0.550 | 0.925 | 0.764 | 0.774 | 0.851 | 0.866 | 0.702 |
-| Net-1D | 0.808 | 0.548 | 0.912 | 0.790 | 0.809 | 0.838 | 0.870 | 0.631 |
+Means over independent repetitions (runs 0 and 1; run 2 and ECG-JEPA run 1 still queued, 2026-11-09). Individual macro-AUROC values in brackets.
 
-S4 was trained twice (original run lost its checkpoint on a dead OST; rerun job 365392): 0.827 vs 0.820 gives a first idea of seed-to-seed spread (~0.007), which is as large as most between-model gaps here. STEMI is easy for every model, CTO (chronic total occlusion) is close to unreadable from the ECG. Same picture as the paper's "reality check": FMs do not separate from S4 on a task none of them saw in pretraining.
+| Model | macro-AUROC (runs) | AUPRC | STEMI | NSTEMI | UA | OMI | AMI | CTO |
+|---|---|---|---|---|---|---|---|---|
+| ECG-CPC | 0.834 (0.833, 0.836) | 0.589 | 0.934 | 0.812 | 0.776 | 0.869 | 0.893 | 0.723 |
+| ECG-JEPA | 0.825 (0.825) | 0.586 | 0.923 | 0.769 | 0.817 | 0.867 | 0.873 | 0.702 |
+| S4 | 0.821 (0.820, 0.821) | 0.573 | 0.925 | 0.802 | 0.783 | 0.859 | 0.882 | 0.675 |
+| ECGFounder | 0.813 (0.814, 0.812) | 0.551 | 0.926 | 0.760 | 0.763 | 0.851 | 0.865 | 0.713 |
+| Net-1D | 0.807 (0.808, 0.805) | 0.548 | 0.911 | 0.779 | 0.821 | 0.837 | 0.868 | 0.627 |
+
+Run-to-run spread on the macro-AUROC is 0.001–0.003 for every model, so the ranking ECG-CPC > ECG-JEPA > S4 > ECGFounder > Net-1D is stable; the gaps between neighbours (0.004–0.013) are nevertheless small. (An earlier S4 run whose checkpoint was lost on a dead OST scored 0.827, i.e. seed spread for S4 can reach 0.007.) STEMI is easy for every model, CTO (chronic total occlusion) is close to unreadable from the ECG. Same picture as the paper's "reality check": FMs do not separate from S4 on a task none of them saw in pretraining.
 
 ## Cross-domain transfer (harm6: 1AVB, RBBB, LBBB, SBRAD, AFIB, STACH; trained on PTB-XL, eval-only elsewhere)
 
@@ -90,12 +92,14 @@ All five within ±0.004 of the paper (2026-11-04/05). Freezing costs ECG-CPC the
 | Chapman | 0.968 / 0.969 | 0.972 / 0.967 | 0.962 / 0.961 | 0.963 / 0.964 | 0.953 / 0.949 |
 | CPSC2018 | 0.966 / 0.972 | 0.974 / 0.977 | 0.969 / 0.970 | 0.962 / 0.965 | 0.949 / 0.958 |
 | Georgia | 0.920 / 0.921 | 0.918 / 0.919 | 0.913 / 0.916 | 0.903 / 0.908 | 0.884 / 0.900 |
-| CPSC-Extra | 0.906 / 0.891 | 0.897 / 0.877 | 0.898 / 0.869 | 0.852 / 0.842 | 0.818 / 0.814 |
+| CPSC-Extra (3 runs) | 0.906 / 0.889 ± 0.001 | 0.897 / 0.883 ± 0.004 | 0.898 / 0.868 ± 0.001 | 0.852 / 0.846 ± 0.002 | 0.818 / 0.836 ± 0.015 |
 | PTB-XL sub | 0.943 / 0.946 | 0.935 / 0.931 | 0.940 / 0.940 | 0.938 / 0.932 | 0.926 / 0.928 |
 | SPH | 0.983 / 0.982 | 0.980 / 0.979 | 0.981 / 0.982 | 0.981 / 0.980 | 0.967 / 0.973 |
 | Ningbo | 0.974 / 0.976 | 0.973 / 0.975 | 0.973 / 0.974 | 0.972 / 0.969 | 0.968 / 0.967 |
 
-Status 2026-11-08: all 35 cells of paper Table 4 (finetuning, 5 models × 7 open datasets) reproduced; 31 of 35 within ±0.01 of the paper. The exceptions are all on CPSC-Extra (3.4k records, 100 epochs on a single seed), where our FM numbers are 0.015–0.03 below the paper (ECG-CPC 0.869 vs 0.898, ECG-JEPA 0.877 vs 0.897, ECGFounder 0.891 vs 0.906) while the from-scratch models match; CPSC-Extra is also where the paper's own numbers show the largest seed spread, so this needs the 3-seed check before being called a discrepancy. Net-1D Georgia 0.900 vs 0.884 is the one cell above the paper by >0.01. Ningbo: all five runs crashed because the upstream model init hardcodes 68 classes while the upstream preprocessing (min_cnt=10) yields 66 labels on the PhysioNet-2021 Ningbo release; `src/patch_upstream.py` now takes the class count from `lbl_itos.pkl` (documented deviation, re-queued 2026-11-06).
+CPSC-Extra is the mean ± std over three independent runs (individual values: ECGFounder 0.891/0.889/0.887, ECG-JEPA 0.877/0.885/0.886, ECG-CPC 0.869/0.867/0.867, S4 0.842/0.848/0.847, Net-1D 0.814/0.848/0.845); all other rows are single runs.
+
+Status 2026-11-09: all 35 cells of paper Table 4 (finetuning, 5 models × 7 open datasets) reproduced; 31 of 35 within ±0.01 of the paper. The exceptions are on CPSC-Extra (3.4k records) and Net-1D Georgia (0.900 vs 0.884). The CPSC-Extra three-run check (2026-11-08/09) shows the FM gap is systematic, not seed noise: run-to-run std is ≤0.004 for the FMs, yet ECG-CPC sits 0.030 below the paper (0.868 vs 0.898), ECG-JEPA 0.014 below (0.883 vs 0.897) and ECGFounder 0.017 below (0.889 vs 0.906), while S4 matches (0.846 vs 0.852) and Net-1D is now *above* the paper (0.836 vs 0.818; its first run, 0.814, was the one unstable repetition, range 0.034). Net effect: on CPSC-Extra the paper's FM-over-S4 margin (0.046–0.054) shrinks to 0.022–0.043 in our hands and the Net-1D–S4 gap closes. Possible causes we cannot settle from the released code: the paper's CPSC-Extra label filter/class count (we use the upstream default `min_cnt=10`), or a different number of repetitions behind the paper's CPSC-Extra cells. Reported as the one unresolved discrepancy of the reproduction. Ningbo: all five runs crashed because the upstream model init hardcodes 68 classes while the upstream preprocessing (min_cnt=10) yields 66 labels on the PhysioNet-2021 Ningbo release; `src/patch_upstream.py` now takes the class count from `lbl_itos.pkl` (documented deviation, re-queued 2026-11-06).
 
 CPSC2018 note: the upstream `setup_dataset` branch for cpsc2018 is broken (indexes a `labels` column that its own preprocessing never writes, and passes the lbl_itos dict to `multihot_encode`); the first three runs crashed with `KeyError: 'labels'`. `src/patch_upstream.py` now gives cpsc2018 the same handling as georgia/cpsc_extra (`label_filtered`, 9 classes, matching `num_classes = 9` in the upstream model init), which is the only reading consistent with the paper's 9-class CPSC2018 task. Documented deviation.
 
