@@ -43,6 +43,7 @@ Run-to-run spread on the macro-AUROC is 0.001–0.003 for every model, so the ra
 | ECG-JEPA | 0.985 | 0.984 * | 0.990 | 0.978 * | 0.961 | 0.910 | 0.974 | 0.980 * |
 | S4 | 0.986 | 0.849 | 0.993 | 0.978 | 0.944 | 0.872 | 0.971 | 0.979 |
 | Net-1D | 0.982 | 0.729 | 0.993 | 0.972 | 0.948 | 0.889 | 0.966 | 0.978 |
+| *seen in pretraining by* | – | ECG-JEPA | – | ECG-JEPA | – | – | – | ECG-JEPA |
 
 \* ECG-JEPA (Kim et al. 2024 checkpoint) was pretrained on Chapman, Ningbo and CODE-15%, so these three targets are not unseen for it. ECGFounder (HEEDB, USA) and ECG-CPC (MIMIC-IV-ECG, USA) are clean for every target. Ningbo has no atrial-fibrillation label (its "AF" code is atrial flutter), so AFIB AUROC is undefined there; the upstream metric silently substitutes 0.5 for it (S4 job 368150 prints macro 0.899), whereas `src/analysis.macro_auroc` averages the 5 defined labels (S4: 1AVB 0.967, RBBB 0.992, LBBB 0.999, SBRAD 0.946, STACH 0.992 → 0.979). The table reports the 5-label mean (jobs 368150–368153, 369006). The only label with spread on Ningbo is SBRAD: ECGFounder 0.968, S4 0.946, ECG-JEPA 0.936, Net-1D 0.934, ECG-CPC 0.901; the other four are ≥0.965 for every model. Earlier Ningbo evals were NaN because the harm6 map used CinC long names instead of Ningbo's Chapman-style abbreviations (fixed 2026-11-04, all 5 models re-evaluated).
 

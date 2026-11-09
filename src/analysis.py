@@ -117,9 +117,9 @@ def test_metadata(proc_dir: Path, dataset: str):
     """Replay the upstream test-split selection to get age/sex per test row (same order as preds)."""
     df = pd.read_pickle(proc_dir / "df_memmap.pkl")
     min_len = {"cpsc2018": 5000, "cpsc_extra": 5000, "georgia": 5000, "ningbo": 5000, "code15": 4000, "code_test": 4000}
-    if dataset in min_len and "data_length" in df.columns:
+    if dataset in min_len and "data_length" in df.columns:  # "<ds>all" = no length filter (see harm6.prepare)
         df = df[df["data_length"] >= min_len[dataset]]
-    if dataset == "code15":
+    if dataset.startswith("code15"):
         df = df[df.strat_fold >= 0]
     df = df[df.strat_fold == df.strat_fold.max()].copy()
     out = pd.DataFrame(index=range(len(df)))
@@ -147,7 +147,8 @@ def infer_proc(run_dir: Path):
     ev = m.group(3) or m.group(2)
     base = re.sub(r"^(harm6_|chagas_|acs_)", "", ev)
     base = "ptbxl" if base.startswith("ptbxl") else {"code15_diag": "code15"}.get(base, base)
-    return (ROOT / "data/proc" / PROC[base], base) if base in PROC else (None, None)
+    key = base[:-3] if base.endswith("all") and base[:-3] in PROC else base  # code15all -> code15 proc dir
+    return (ROOT / "data/proc" / PROC[key], base) if key in PROC else (None, None)
 
 
 # ----------------------------------------------------------------------------- main

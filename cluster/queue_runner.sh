@@ -21,7 +21,7 @@ DATA = {"ptb": "ptb", "ningbo": "ningbo", "cpsc2018": "cpsc2018", "cpsc_extra": 
         "chapman": "chapman", "sph": "sph", "code15_diag": "code15", "code_test": "code_test",
         "ptbxl_super": "ptb-xl/records500", "ptbxl_sub": "ptb-xl/records500", "ptbxl_all": "ptb-xl/records500",
         "harm6_ptbxl": "ptb-xl/records500", "chagas_ptbxl": "ptb-xl/records500", "harm6_code15": "code15",
-        "chagas_code15": "code15", "harm6_code_test": "code_test", "chagas_samitrop": "samitrop", "acs_chongqing": "chongqing"}
+        "chagas_code15": "code15", "harm6_code15all": "code15", "harm6_code_test": "code_test", "chagas_samitrop": "samitrop", "acs_chongqing": "chongqing"}
 for d in ["chapman", "sph", "cpsc2018", "cpsc_extra", "georgia", "ningbo"]:
     DATA["harm6_" + d] = d
 def tag(t):

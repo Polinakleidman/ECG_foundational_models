@@ -64,7 +64,10 @@ def encode_row(tokens, mapping):
 def prepare(df, dataset):
     """Return df with a 'label' column of 6-dim float32 multi-hot vectors; apply upstream row filters."""
     df = df.copy()
-    if dataset in _MIN_LEN and "data_length" in df.columns:
+    # "<ds>all" (e.g. code15all): same labels, but *no* record-length filter -> ablation of the upstream length cut
+    all_lengths = dataset.endswith("all") and dataset[:-3] in _MIN_LEN
+    dataset = dataset[:-3] if all_lengths else dataset
+    if not all_lengths and dataset in _MIN_LEN and "data_length" in df.columns:
         df = df[df["data_length"] >= _MIN_LEN[dataset]]
     if dataset == "code15":
         df = df[df.strat_fold >= 0]

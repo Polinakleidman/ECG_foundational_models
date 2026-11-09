@@ -1,0 +1,5 @@
+eval net1d harm6_ptbxl harm6_code15all finetuning_linear 0
+eval s4 harm6_ptbxl harm6_code15all finetuning_linear 0
+eval cpc harm6_ptbxl harm6_code15all finetuning_linear 0
+eval ecg_founder harm6_ptbxl harm6_code15all finetuning_linear 0
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15all finetuning_linear 0
