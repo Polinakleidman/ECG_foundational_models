@@ -23,6 +23,11 @@ LABELS = Path("/home/polina.kleidman/ecg-fm-ood/data/labels")
 # keep only the first CODE15_TRAIN_FOLDS folds (default 10 -> ~34.5k records, 2x PTB-XL) plus the val/test folds.
 # Evaluation-only use (cross-domain on the test fold) is unaffected. Documented protocol deviation.
 CODE15_TRAIN_FOLDS = int(os.environ.get("CODE15_TRAIN_FOLDS", "10"))
+# Label efficiency: LABEL_RATIO (percent, default 100) keeps a random fraction of the *training* rows
+# (strat_fold < max-1) of an extra task; the val and test folds are untouched. The subset is drawn with
+# LABEL_SEED (defaults to PYTHONHASHSEED, i.e. the repetition index), so all models see the same subset.
+LABEL_RATIO = float(os.environ.get("LABEL_RATIO", "100"))
+LABEL_SEED = int(os.environ.get("LABEL_SEED", os.environ.get("PYTHONHASHSEED", "0")))
 CHAGAS = ["CHAGAS"]
 ACS = ["STEMI", "NSTEMI", "UA", "OMI", "AMI", "CTO"]
 
@@ -37,6 +42,18 @@ def code15_subset(df):
         return df
     mx = df.strat_fold.max()
     return df[(df.strat_fold < CODE15_TRAIN_FOLDS) | (df.strat_fold >= mx - 1)]
+
+
+def label_subsample(df):
+    """Keep LABEL_RATIO % of the training rows (random, fixed seed); val/test folds complete."""
+    if LABEL_RATIO >= 100 or "strat_fold" not in df:
+        return df
+    mx = df.strat_fold.max()
+    train = df.index[df.strat_fold < mx - 1]
+    n_keep = max(1, int(round(len(train) * LABEL_RATIO / 100)))
+    keep = np.random.default_rng(LABEL_SEED).choice(train, size=n_keep, replace=False)
+    print(f"label_subsample: ratio {LABEL_RATIO}% -> {n_keep} of {len(train)} training rows (seed {LABEL_SEED})")
+    return df[df.index.isin(keep) | (df.strat_fold >= mx - 1)]
 
 
 def chagas_code15(df):
@@ -73,6 +90,14 @@ def harm6_factory(ds):
 
 def resolve(name):
     """-> (num_classes, lbl_itos, prepare_fn) or None if not an extra task."""
+    r = _resolve(name)
+    if r is None:
+        return None
+    n, lbls, prep = r
+    return n, lbls, (lambda df, _p=prep: label_subsample(_p(df)))
+
+
+def _resolve(name):
     if name.startswith("harm6_"):
         return len(harm6.LABELS), harm6.LABELS, harm6_factory(name[len("harm6_"):])
     reg = {

@@ -1,0 +1,80 @@
+net1d harm6_ptbxl finetuning_linear 0 --label-ratio 1
+eval net1d harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 1
+eval net1d harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 1
+eval net1d harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 1
+s4 harm6_ptbxl finetuning_linear 0 --label-ratio 1
+eval s4 harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 1
+eval s4 harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 1
+eval s4 harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 1
+cpc harm6_ptbxl finetuning_linear 0 --label-ratio 1
+eval cpc harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 1
+eval cpc harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 1
+eval cpc harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 1
+ecg_founder harm6_ptbxl finetuning_linear 0 --label-ratio 1
+eval ecg_founder harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 1
+eval ecg_founder harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 1
+eval ecg_founder harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 1
+ecg_jepa_multiblock harm6_ptbxl finetuning_linear 0 --label-ratio 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 1
+net1d harm6_ptbxl finetuning_linear 0 --label-ratio 5
+eval net1d harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 5
+eval net1d harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 5
+eval net1d harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 5
+s4 harm6_ptbxl finetuning_linear 0 --label-ratio 5
+eval s4 harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 5
+eval s4 harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 5
+eval s4 harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 5
+cpc harm6_ptbxl finetuning_linear 0 --label-ratio 5
+eval cpc harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 5
+eval cpc harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 5
+eval cpc harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 5
+ecg_founder harm6_ptbxl finetuning_linear 0 --label-ratio 5
+eval ecg_founder harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 5
+eval ecg_founder harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 5
+eval ecg_founder harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 5
+ecg_jepa_multiblock harm6_ptbxl finetuning_linear 0 --label-ratio 5
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 5
+eval ecg_jepa_multiblock harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 5
+eval ecg_jepa_multiblock harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 5
+net1d harm6_ptbxl finetuning_linear 0 --label-ratio 10
+eval net1d harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 10
+eval net1d harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 10
+eval net1d harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 10
+s4 harm6_ptbxl finetuning_linear 0 --label-ratio 10
+eval s4 harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 10
+eval s4 harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 10
+eval s4 harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 10
+cpc harm6_ptbxl finetuning_linear 0 --label-ratio 10
+eval cpc harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 10
+eval cpc harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 10
+eval cpc harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 10
+ecg_founder harm6_ptbxl finetuning_linear 0 --label-ratio 10
+eval ecg_founder harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 10
+eval ecg_founder harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 10
+eval ecg_founder harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 10
+ecg_jepa_multiblock harm6_ptbxl finetuning_linear 0 --label-ratio 10
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 10
+eval ecg_jepa_multiblock harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 10
+eval ecg_jepa_multiblock harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 10
+net1d harm6_ptbxl finetuning_linear 0 --label-ratio 25
+eval net1d harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 25
+eval net1d harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 25
+eval net1d harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 25
+s4 harm6_ptbxl finetuning_linear 0 --label-ratio 25
+eval s4 harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 25
+eval s4 harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 25
+eval s4 harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 25
+cpc harm6_ptbxl finetuning_linear 0 --label-ratio 25
+eval cpc harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 25
+eval cpc harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 25
+eval cpc harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 25
+ecg_founder harm6_ptbxl finetuning_linear 0 --label-ratio 25
+eval ecg_founder harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 25
+eval ecg_founder harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 25
+eval ecg_founder harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 25
+ecg_jepa_multiblock harm6_ptbxl finetuning_linear 0 --label-ratio 25
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 25
+eval ecg_jepa_multiblock harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 25
+eval ecg_jepa_multiblock harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 25

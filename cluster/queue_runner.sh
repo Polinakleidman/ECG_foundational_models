@@ -3,6 +3,7 @@
 # Reads cluster/queue.txt, one job per line:
 #   MODEL DATASET EVAL_MODE [SEED]                 -> cluster/run_bench.sh   (training run)
 #   eval MODEL TRAIN_DS EVAL_DS EVAL_MODE [SEED]   -> cluster/eval_bench.sh  (cross-domain eval-only)
+# Either may end with extra args, e.g. --epochs 50 or --label-ratio 10 (the latter adds the _r10 run-dir suffix).
 # The first *eligible* line is submitted and moved to cluster/queue.done. A line is eligible when its
 # preprocessed data exists and, for eval lines, the source run's best_model.ckpt exists. Finished runs are skipped.
 # Run on the login node:  setsid nohup bash cluster/queue_runner.sh >> logs/queue_runner.log 2>&1 < /dev/null &
@@ -23,6 +24,8 @@ DATA = {"ptb": "ptb", "ningbo": "ningbo", "cpsc2018": "cpsc2018", "cpsc_extra": 
         "chagas_code15": "code15", "harm6_code_test": "code_test", "chagas_samitrop": "samitrop", "acs_chongqing": "chongqing"}
 for d in ["chapman", "sph", "cpsc2018", "cpsc_extra", "georgia", "ningbo"]:
     DATA["harm6_" + d] = d
+def tag(t):
+    return f"_r{t[t.index('--label-ratio') + 1]}" if "--label-ratio" in t else ""
 def data_ok(ds):
     return os.path.exists(os.path.join(root, "data/proc", DATA.get(ds, "MISSING"), "memmap_meta.npz"))
 lines = open(q).read().splitlines()
@@ -32,15 +35,15 @@ for i, l in enumerate(lines):
         continue
     if t[0] == "eval":
         _, m, tr, ev, mode = t[:5]; seed = t[5] if len(t) > 5 else "0"
-        run = f"{root}/outputs/xdomain/{mode}/{m}_{tr}__{ev}_s{seed}"
-        src = f"{root}/outputs/{mode}/{m}_{tr}_s{seed}"
+        run = f"{root}/outputs/xdomain/{mode}/{m}_{tr}__{ev}_s{seed}{tag(t)}"
+        src = f"{root}/outputs/{mode}/{m}_{tr}_s{seed}{tag(t)}"
         if glob.glob(run + "/predictions/*/agg/*.npz"):
             print(f"{i}|done|{l}"); break
         if glob.glob(src + "/outputs/version_*/best_model.ckpt") and data_ok(ev):
             print(f"{i}|eval|{l}"); break
     else:
         m, ds, mode = t[:3]; seed = t[3] if len(t) > 3 else "0"
-        run = f"{root}/outputs/{mode}/{m}_{ds}_s{seed}"
+        run = f"{root}/outputs/{mode}/{m}_{ds}_s{seed}{tag(t)}"
         if glob.glob(run + "/predictions/*/agg/*.npz"):
             print(f"{i}|done|{l}"); break
         if data_ok(ds):

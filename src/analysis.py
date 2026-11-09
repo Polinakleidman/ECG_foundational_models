@@ -10,6 +10,7 @@ CLI:
 """
 import argparse
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -130,6 +131,25 @@ def test_metadata(proc_dir: Path, dataset: str):
     return out
 
 
+ROOT = Path("/home/polina.kleidman/ecg-fm-ood")
+PROC = {"ptbxl": "ptb-xl/records500", "code15": "code15", "code_test": "code_test", "chapman": "chapman", "sph": "sph",
+        "cpsc2018": "cpsc2018", "cpsc_extra": "cpsc_extra", "georgia": "georgia", "ningbo": "ningbo", "samitrop": "samitrop",
+        "chongqing": "chongqing", "ptb": "ptb"}
+RUN_RE = re.compile(r"(.+?)_(harm6_\w+?|chagas_\w+?|acs_\w+?|ptbxl_\w+?|code15_diag|code_test|chapman|sph|ningbo|georgia|cpsc2018|cpsc_extra|ptb)"
+                    r"(?:__(\S+?))?_s(\d+)(?:_r([\d.]+))?$")
+
+
+def infer_proc(run_dir: Path):
+    """(proc_dir, dataset) of the *evaluated* dataset, from the run-dir name (see collect.py for the naming)."""
+    m = RUN_RE.match(run_dir.name)
+    if not m:
+        return None, None
+    ev = m.group(3) or m.group(2)
+    base = re.sub(r"^(harm6_|chagas_|acs_)", "", ev)
+    base = "ptbxl" if base.startswith("ptbxl") else {"code15_diag": "code15"}.get(base, base)
+    return (ROOT / "data/proc" / PROC[base], base) if base in PROC else (None, None)
+
+
 # ----------------------------------------------------------------------------- main
 def analyse(run_dir: Path, proc_dir: Path | None, dataset: str | None, n_boot=1000):
     p, y, labels = load_run(run_dir)
@@ -161,7 +181,10 @@ if __name__ == "__main__":
     ap.add_argument("--dataset", default=None)
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--n-boot", type=int, default=1000)
+    ap.add_argument("--auto", action="store_true", help="infer --proc/--dataset from the run-dir name")
     a = ap.parse_args()
+    if a.auto and a.proc is None:
+        a.proc, a.dataset = infer_proc(a.run_dir)
     r = analyse(a.run_dir, a.proc, a.dataset, a.n_boot)
     txt = json.dumps(r, indent=1, default=float)
     (a.out or (a.run_dir / "analysis.json")).write_text(txt)

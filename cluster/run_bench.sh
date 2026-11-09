@@ -15,7 +15,14 @@
 # Mirrors upstream run.sh (same hyperparameters: lr 1e-3, batch 64, 100 epochs).
 set -uo pipefail
 MODEL=$1; DATASET=$2; EVAL_MODE=$3; SEED=${4:-0}; shift 4 2>/dev/null || shift $#
-EXTRA="$*"
+EXTRA="$*"; ORIG_EXTRA="$EXTRA"
+# Label efficiency: "--label-ratio N" (percent) is not an upstream flag; it becomes env LABEL_RATIO (read by src/tasks.py,
+# extra tasks only) and a run-dir suffix _rN so that runs at different ratios do not collide.
+TAG=""; export LABEL_RATIO=100
+if [[ "$EXTRA" == *--label-ratio* ]]; then
+  export LABEL_RATIO=$(echo "$EXTRA" | sed -E "s/.*--label-ratio[= ]([0-9.]+).*/\1/"); TAG="_r${LABEL_RATIO}"
+  EXTRA=$(echo "$EXTRA" | sed -E "s/--label-ratio[= ][0-9.]+//")
+fi
 
 ROOT=/home/polina.kleidman/ecg-fm-ood
 BASE_DIR=$ROOT/ecg-fm-benchmarking
@@ -26,16 +33,16 @@ export PYTHONHASHSEED=$SEED
 # CUDA toolkit for pykeops (S4 cauchy kernel) runtime compilation
 module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda/12.0}; export PYKEOPS_BUILD_DIR=/home/polina.kleidman/pykeops_build; export S4_CAUCHY=naive; mkdir -p $PYKEOPS_BUILD_DIR
 
-RUN=$ROOT/outputs/$EVAL_MODE/${MODEL}_${DATASET}_s${SEED}
+RUN=$ROOT/outputs/$EVAL_MODE/${MODEL}_${DATASET}_s${SEED}${TAG}
 mkdir -p $RUN/outputs $RUN/predictions
 # Guard against nodes whose GPU driver is broken (2026-11-06: four jobs died with "No supported gpu backend found!"):
 # remember the node, put the line back into the queue (the runner excludes nodes listed in cluster/bad_nodes.txt), exit.
 echo "host: $(hostname)"
 if ! python -c "import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)" 2>/dev/null; then
   echo "NO_CUDA on $(hostname): re-queueing"; echo "$(hostname)" >> $ROOT/cluster/bad_nodes.txt
-  rm -rf $RUN; echo "$MODEL $DATASET $EVAL_MODE $SEED $EXTRA" >> $ROOT/cluster/queue.txt; exit 2
+  rm -rf $RUN; echo "$MODEL $DATASET $EVAL_MODE $SEED $ORIG_EXTRA" >> $ROOT/cluster/queue.txt; exit 2
 fi
-echo "run: $MODEL $DATASET $EVAL_MODE seed=$SEED extra=[$EXTRA] -> $RUN"
+echo "run: $MODEL $DATASET $EVAL_MODE seed=$SEED extra=[$ORIG_EXTRA] -> $RUN"
 
 case $DATASET in
   ptb)         D="--data $DATASET_DIR/ptb --fs-data 1000 --finetune-dataset ptb";;
