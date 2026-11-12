@@ -1,6 +1,6 @@
 # Results log
 
-Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-09.csv` (110 runs, produced by `src/collect.py` on the home copy; earlier snapshots `results_2026-11-04.csv` and `results_2026-11-08.csv` are kept).
+Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-12.csv` (250 runs, produced by `src/collect.py` on the home copy; earlier snapshots `results_2026-11-04.csv` and `results_2026-11-08.csv` are kept).
 
 ## Reproduction (in-distribution, finetuning_linear)
 
@@ -8,13 +8,15 @@ Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single 
 
 | Model | PTB-XL all (71) paper / ours | PTB-XL super (5) paper / ours | Notes |
 |---|---|---|---|
-| ECG-CPC | 0.949 / 0.9474 | 0.934 / 0.9328 | jobs 365401, 365385 (2026-11-03) |
-| S4 | 0.941 / 0.9426 | 0.932 / 0.9324 | |
-| ECGFounder | 0.934 / 0.9343 | 0.935 / 0.9355 | |
-| ECG-JEPA | 0.940 / 0.9344 | 0.921 / 0.9254 | 0.006 below paper on "all" |
-| Net-1D | 0.929 / 0.9295 | 0.924 / 0.9237 | training diverged at epoch 60 on "all", best ckpt = epoch 9 |
+| ECG-CPC | 0.949 / 0.948 (0.947, 0.949, 0.947) | 0.934 / 0.9328 | 3 runs on "all"; jobs 365401, 365385 (2026-11-03) |
+| S4 | 0.941 / 0.941 (0.943, 0.940) | 0.932 / 0.9324 | 2 runs on "all", third queued |
+| ECGFounder | 0.934 / 0.935 (0.934, 0.936) | 0.935 / 0.9355 | 2 runs on "all", third queued |
+| ECG-JEPA | 0.940 / 0.934 | 0.921 / 0.9254 | 0.006 below paper on "all"; repeats queued (slowest model, 8.7 h) |
+| Net-1D | 0.929 / 0.928 (0.930, 0.924, 0.930) | 0.924 / 0.9237 | 3 runs on "all"; run 0 diverged at epoch 60, best ckpt = epoch 9 |
 
 Summary (2026-11-04): 10 of 10 cells within ±0.006 of the paper. Ordering on PTB-XL-all is ECG-CPC > S4 > ECGFounder ≈ ECG-JEPA > Net-1D, exactly as in the paper: the only FM that beats the from-scratch S4 is the small SSM-based ECG-CPC, by 0.005. ECG-FM not run (environment deferred).
+
+Repetitions (2026-11-12): means over 2–3 independent runs of PTB-XL-all move no cell by more than 0.002 (run-to-run std ≤ 0.003) and leave the ordering unchanged.
 
 ## Unseen task: Chongqing ACS (6 labels, patient-level split, finetuning_linear, test n=946)
 
@@ -36,26 +38,62 @@ Run-to-run spread on the macro-AUROC is ≤ 0.008 (range) for every model, so th
 
 ![Cross-domain transfer](../figures/xdomain_harm6.png)
 
-Mean over the finished independent repetitions (individual runs in brackets, run 0 first; 2026-11-11, runs 2–3 still being evaluated).
+Mean over three independent repetitions per cell (individual runs in brackets, run 0 first; complete 2026-11-12). Run-to-run std is ≤ 0.007 everywhere except the cells marked in the reading below.
 
 | Model | PTB-XL (in-dist) | CODE-15% (Brazil, n=1361) | SPH (China) | Chapman (China) | CPSC2018 (China) | CPSC-Extra (China) | Georgia (USA) | Ningbo (China, 5 labels, n=2460) |
 |---|---|---|---|---|---|---|---|---|
-| ECG-CPC | 0.987 (0.987, 0.987, 0.987) | 0.887 (0.885, 0.889) | 0.992 (0.993, 0.992, 0.992) | 0.984 (0.982, 0.986) | 0.942 (0.940, 0.944) | 0.886 (0.884, 0.888) | 0.969 (0.968, 0.969) | 0.969 (0.969, 0.969) |
-| ECGFounder | 0.986 (0.986, 0.986, 0.986) | 0.915 (0.913, 0.916) | 0.994 (0.994, 0.994) | 0.981 (0.984, 0.977) | 0.948 (0.948, 0.948) | 0.885 (0.884, 0.887) | 0.976 (0.976, 0.976) | 0.986 (0.986, 0.987) |
-| ECG-JEPA | 0.986 (0.985, 0.986, 0.986) | 0.984 * (0.984, 0.985) | 0.991 (0.990, 0.993) | 0.982 * (0.978, 0.986) | 0.954 (0.961, 0.948) | 0.903 (0.910, 0.896) | 0.974 (0.974, 0.975) | 0.982 * (0.980, 0.983) |
-| S4 | 0.986 (0.986, 0.986, 0.985) | 0.808 (0.849, 0.768) | 0.993 (0.993, 0.993) | 0.980 (0.979, 0.981) | 0.941 (0.944, 0.939) | 0.860 (0.872, 0.849) | 0.970 (0.971, 0.969) | 0.978 (0.979, 0.978) |
-| Net-1D | 0.982 (0.982, 0.984, 0.982) | 0.705 (0.729, 0.681) | 0.993 (0.993, 0.994) | 0.977 (0.972, 0.983) | 0.946 (0.948, 0.945) | 0.887 (0.889, 0.884) | 0.969 (0.966, 0.972) | 0.982 (0.978, 0.986) |
+| ECG-CPC | 0.987 (0.987, 0.987, 0.987) | 0.883 (0.885, 0.889, 0.875) | 0.992 (0.993, 0.992, 0.992) | 0.983 (0.982, 0.986, 0.981) | 0.940 (0.940, 0.944, 0.936) | 0.885 (0.884, 0.888, 0.882) | 0.968 (0.968, 0.969, 0.967) | 0.968 (0.969, 0.969, 0.966) |
+| ECGFounder | 0.986 (0.986, 0.986, 0.986) | 0.916 (0.913, 0.916, 0.918) | 0.994 (0.994, 0.994, 0.993) | 0.980 (0.984, 0.977, 0.979) | 0.951 (0.948, 0.948, 0.955) | 0.894 (0.884, 0.887, 0.910) | 0.977 (0.976, 0.976, 0.979) | 0.986 (0.986, 0.987, 0.986) |
+| ECG-JEPA | 0.986 (0.985, 0.986, 0.986) | 0.984 * (0.984, 0.985, 0.983) | 0.992 (0.990, 0.993, 0.992) | 0.980 * (0.978, 0.986, 0.976) | 0.954 (0.961, 0.948, 0.954) | 0.890 (0.910, 0.896, 0.863) | 0.975 (0.974, 0.975, 0.975) | 0.980 * (0.980, 0.983, 0.978) |
+| S4 | 0.986 (0.986, 0.986, 0.985) | 0.829 (0.849, 0.768, 0.870) | 0.993 (0.993, 0.993, 0.994) | 0.980 (0.979, 0.981, 0.980) | 0.942 (0.944, 0.939, 0.944) | 0.865 (0.872, 0.849, 0.873) | 0.970 (0.971, 0.969, 0.971) | 0.979 (0.979, 0.978, 0.981) |
+| Net-1D | 0.982 (0.982, 0.984, 0.982) | 0.699 (0.729, 0.681, 0.689) | 0.993 (0.993, 0.994, 0.994) | 0.978 (0.972, 0.983, 0.980) | 0.946 (0.948, 0.945, 0.944) | 0.887 (0.889, 0.884, 0.886) | 0.967 (0.966, 0.972, 0.964) | 0.984 (0.978, 0.986, 0.987) |
 | *seen in pretraining by* | – | ECG-JEPA | – | ECG-JEPA | – | – | – | ECG-JEPA |
 
 \* ECG-JEPA (Kim et al. 2024 checkpoint) was pretrained on Chapman, Ningbo and CODE-15%, so these three targets are not unseen for it. ECGFounder (HEEDB, USA) and ECG-CPC (MIMIC-IV-ECG, USA) are clean for every target. Ningbo has no atrial-fibrillation label (its "AF" code is atrial flutter), so AFIB AUROC is undefined there; the upstream metric silently substitutes 0.5 for it (S4 job 368150 prints macro 0.899), whereas `src/analysis.macro_auroc` averages the 5 defined labels (S4: 1AVB 0.967, RBBB 0.992, LBBB 0.999, SBRAD 0.946, STACH 0.992 → 0.979). The table reports the 5-label mean (jobs 368150–368153, 369006). The only label with spread on Ningbo is SBRAD: ECGFounder 0.968, S4 0.946, ECG-JEPA 0.936, Net-1D 0.934, ECG-CPC 0.901; the other four are ≥0.965 for every model. Earlier Ningbo evals were NaN because the harm6 map used CinC long names instead of Ningbo's Chapman-style abbreviations (fixed 2026-11-04, all 5 models re-evaluated).
 
-Reading (updated 2026-11-11 with the second repetition): the foundation models are stable under shift (run-to-run range ≤ 0.004 on CODE-15% for ECG-CPC, ECGFounder, ECG-JEPA), the from-scratch models are not: S4 0.849 → 0.768 (range 0.081) and Net-1D 0.729 → 0.681 (0.048) on CODE-15%, while their in-distribution PTB-XL scores are identical to ±0.002. Repetition-to-repetition variance under shift is therefore itself a difference between pretrained and from-scratch models, and single-run cross-domain numbers for S4/Net-1D should not be over-read. Original single-seed reading:
+Reading (final, three repetitions per cell, 2026-11-12): the foundation models are stable under shift and the from-scratch models are not. On CODE-15% the run-to-run range is ≤ 0.014 for ECG-CPC (0.875–0.889), ECGFounder (0.913–0.918) and ECG-JEPA (0.983–0.985), but 0.102 for S4 (0.768–0.870, std 0.054) and 0.048 for Net-1D (0.681–0.729), although all three runs of every model are identical in distribution (PTB-XL ±0.002). The ordering ECGFounder > ECG-CPC > S4 > Net-1D holds in every single repetition. A single S4 run can therefore land anywhere between "close to the FMs" and "0.15 below", which is why single-seed cross-domain numbers (ours on 11-10 and, as far as one can tell, the paper's) should not be read to the third digit for from-scratch models. CPSC-Extra is the second noisy target, and there the FMs are noisy too (ECGFounder 0.884–0.910, ECG-JEPA 0.863–0.910): the FM-over-S4 margin on CPSC-Extra (0.865 vs 0.885–0.894) is inside the repetition noise, unlike on CODE-15% where it is 0.05–0.09 with non-overlapping ranges. Robustness to shift, not mean accuracy, is the property pretraining buys here.
+
 - Within-China and USA targets are easy for everyone (0.94–0.99); the between-model spread is ≤0.02, i.e. FM pretraining buys nothing there. Ningbo confirms it: 0.969–0.986, with ECG-CPC last.
 - CODE-15% is the one target with a real shift (3× larger amplitude, baseline offset, 400 Hz): spread 0.73–0.91 among the clean models, ordered ECGFounder > ECG-CPC > S4 > Net-1D. This is the first place where pretraining visibly helps, and it helps the two models pretrained on the largest corpora the most.
 - CPSC-Extra is the hardest in-China target (0.87–0.91); its label distribution is the most different from PTB-XL's.
 - Planned checks: z-normalisation ablation for CODE-15%, evaluation on all 132k CODE-15% harm6 records instead of 1361, "seen in pretraining" column.
 
 harm6 in-distribution on PTB-XL (finetuning_linear): ECG-CPC 0.987, ECGFounder 0.986, S4 0.986, ECG-JEPA 0.985, Net-1D 0.982.
+
+## Reverse transfer: trained on CODE-15% (Brazil), evaluated everywhere (harm6, finetuning_linear, one run per cell)
+
+![Reverse transfer](../figures/xdomain_reverse.png)
+
+Training on CODE-15% uses 10 of its 98 folds (34.5k records, 50 epochs; 338k × 100 epochs does not fit the 12 h job limit) and the same test fold as the cross-domain evaluation above (n = 1361, ≥ 10 s records), so the in-distribution column is directly comparable with the CODE-15% column of the previous table.
+
+| Model | CODE-15% (in-dist) | PTB-XL (Germany) | SPH | Chapman | CPSC2018 | CPSC-Extra | Georgia (USA) | Ningbo (5 labels) |
+|---|---|---|---|---|---|---|---|---|
+| ECG-CPC | 0.979 | 0.974 | 0.988 | 0.964 | 0.946 | 0.871 | 0.966 | 0.951 |
+| ECGFounder | 0.982 | 0.977 | 0.993 | 0.962 | 0.947 | 0.895 | 0.972 | 0.955 |
+| ECG-JEPA | 0.984 * | 0.968 | 0.982 | 0.912 * | 0.952 | 0.885 | 0.947 | 0.900 * |
+| S4 | 0.984 | 0.951 | 0.970 | 0.903 | 0.896 | 0.808 | 0.924 | 0.894 |
+| Net-1D | 0.966 | 0.968 | 0.986 | 0.951 | 0.913 | 0.843 | 0.957 | 0.959 |
+
+\* seen in pretraining by ECG-JEPA. Paper Table 4 CODE-15% (full data, 100 epochs): 0.983–0.991; our 10-fold/50-epoch runs reach 0.966–0.984 with the same six labels.
+
+- The shift is asymmetric. PTB-XL → CODE-15% costs 0.07 (ECGFounder) to 0.28 (Net-1D); CODE-15% → PTB-XL costs only 0.01–0.03 (ECGFounder 0.977, ECG-CPC 0.974, ECG-JEPA and Net-1D 0.968, S4 0.951). A model trained on the noisier, larger, 400 Hz Brazilian data transfers to the clean German data almost for free, not the reverse.
+- S4, the best model in distribution (0.984, tied with ECG-JEPA), is the worst transferer in this direction on every target (Chapman 0.903, Ningbo 0.894, CPSC-Extra 0.808, CPSC2018 0.896). ECG-JEPA also drops on Chapman (0.912) and Ningbo (0.900) even though both were in its pretraining corpus. Net-1D transfers *better* than S4 from CODE-15% while being much worse from PTB-XL: the from-scratch models' out-of-domain behaviour depends on the source, the FMs' does not.
+- ECGFounder and ECG-CPC are the most robust in both directions (worst cell 0.871/0.895 on CPSC-Extra, otherwise ≥ 0.946). Same conclusion as above, from the other side: pretraining buys robustness, not peak accuracy.
+- One run per cell (repetitions not planned, GPU budget); differences below ~0.02 should not be interpreted.
+
+## Unseen task: Chagas disease (trained on CODE-15% self-reported label; SaMi-Trop sensitivity, PTB-XL specificity)
+
+Training on the same 10 CODE-15% folds (41.1k records, 742 self-reported Chagas positives), 50 epochs, all record lengths kept (95 % of the positives are 7 s traces). CODE-15% test fold: n = 3423, 54 positives.
+
+| Model | CODE-15% test AUROC | AUPRC |
+|---|---|---|
+| ECGFounder | 0.885 | 0.199 |
+| S4 | 0.880 | 0.141 |
+| ECG-CPC | 0.879 | 0.215 |
+| Net-1D | 0.855 | 0.165 |
+| ECG-JEPA | not evaluable: 10 s input window, 7 s traces are dropped → 1351 test records with a single positive | – |
+
+The four evaluable models are within 0.03 of each other; ECG-CPC has the best precision-recall. ECG-JEPA's fixed 10 s input makes it unusable on the Chagas data as released (an ablation with zero-padding to 10 s is possible but changes its protocol). SaMi-Trop evaluation (all 1631 records Chagas-positive → sensitivity at a threshold fixed on CODE-15%) crashed on 2026-11-12 because the upstream loader builds a training set even in eval mode and SaMi-Trop has no training split; fixed in `src/patch_upstream.py` (test-only datasets reuse the test frame for the never-iterated train/val loaders) and re-queued. PTB-XL evaluations (all negative, specificity) are done; `src/chagas_eval.py` combines the three once SaMi-Trop is in.
 
 ## Paper reference values (finetuning, macro-AUROC)
 

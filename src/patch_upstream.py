@@ -77,6 +77,26 @@ NINGBO_NEW = ('        elif(hparams.finetune_dataset == "ningbo"):  # >>> ningbo
               '            num_classes = len(_pk.load(open(_P(hparams.data.split(",")[0]) / "lbl_itos.pkl", "rb"))["label_filtered"])\n')
 
 
+# Test-only datasets (found 2026-11-12): SaMi-Trop has a single strat_fold, so the upstream split leaves df_train empty
+# and TimeSeriesDataset crashes on df.iloc[0]. In eval-only mode the train/val loaders are never iterated, so we hand
+# them the test frame. Training runs are unaffected (condition requires eval_only).
+BASE_OLD = ('            df_test = df_mapped[df_mapped.strat_fold==max_fold_id]\n'
+            '            dataset_config_train = TimeSeriesDatasetConfig(')
+BASE_NEW = ('            df_test = df_mapped[df_mapped.strat_fold==max_fold_id]\n'
+            '            if getattr(self.hparams, "eval_only", "") != "" and len(df_train) == 0:  # >>> test-only dataset fix (SaMi-Trop)\n'
+            '                df_train, df_val = df_test, df_test\n'
+            '            dataset_config_train = TimeSeriesDatasetConfig(')
+
+
+def patch_base(code_dir: Path):
+    p = code_dir / "main_lite_base.py"
+    subprocess.run(["git", "-C", str(code_dir), "checkout", "--", "main_lite_base.py"], check=True)
+    s = p.read_text()
+    assert BASE_OLD in s, "main_lite_base anchor not found"
+    p.write_text(s.replace(BASE_OLD, BASE_NEW, 1))
+    print("patched:", p)
+
+
 def patch_s4(code_dir: Path):
     # two copies of the S4 module: models/s42.py (S4 baseline) and ts/s4_modules/s42.py (ECG-CPC predictor)
     for rel in ("clinical_ts/models/s42.py", "clinical_ts/ts/s4_modules/s42.py"):
@@ -91,6 +111,7 @@ def patch_s4(code_dir: Path):
 def main(path):
     p = Path(path)
     patch_s4(p.parent)
+    patch_base(p.parent)
     subprocess.run(["git", "-C", str(p.parent), "checkout", "--", p.name], check=True)  # restore pristine upstream
     s = p.read_text()
     assert INIT_OLD in s and SETUP_OLD in s, "upstream file changed; patch anchors not found"

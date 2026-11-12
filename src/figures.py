@@ -28,8 +28,8 @@ def style_bar(bars):
         b.set_linewidth(0)
 
 
-def grouped(ax, groups, series, values, width=0.18, ylim=(0.5, 1.0), fmt="{:.3f}", ylabel="macro-AUROC (test)", rot=0, lfs=7.5):
-    """groups: x categories; series: list of (key, label, color); values[(group, key)] -> float or None."""
+def grouped(ax, groups, series, values, width=0.18, ylim=(0.5, 1.0), fmt="{:.3f}", ylabel="macro-AUROC (test)", rot=0, lfs=7.5, err=None):
+    """groups: x categories; series: list of (key, label, color); values[(group, key)] -> float or None; err[(group, key)] -> (lo, hi) whiskers."""
     xs = range(len(groups))
     n = len(series)
     for i, (key, label, color) in enumerate(series):
@@ -37,9 +37,14 @@ def grouped(ax, groups, series, values, width=0.18, ylim=(0.5, 1.0), fmt="{:.3f}
         vals = [values.get((g, key)) for g in groups]
         bars = ax.bar([x + off for x in xs], [v if v is not None else 0 for v in vals], width, color=color, label=label)
         style_bar(bars)
-        for b, v in zip(bars, vals):
+        for b, v, g in zip(bars, vals, groups):
             if v is not None:
-                ax.text(b.get_x() + b.get_width() / 2, v + 0.004, fmt.format(v), ha="center", va="bottom", fontsize=lfs, color="#52514e", rotation=rot)
+                top = v
+                if err and (g, key) in err:
+                    lo, hi = err[(g, key)]
+                    ax.errorbar(b.get_x() + b.get_width() / 2, v, yerr=[[v - lo], [hi - v]], fmt="none", ecolor="#52514e", elinewidth=0.8, capsize=2)
+                    top = hi
+                ax.text(b.get_x() + b.get_width() / 2, top + 0.004, fmt.format(v), ha="center", va="bottom", fontsize=lfs, color="#52514e", rotation=rot)
     ax.set_xticks(list(xs)); ax.set_xticklabels(groups)
     ax.set_ylim(*ylim); ax.set_ylabel(ylabel)
 
@@ -97,20 +102,36 @@ def main(csv, out):
     fig.tight_layout(); fig.savefig(out / "reproduction_ptbxl.png", dpi=160); plt.close(fig)
 
     # 2. cross-domain harm6
-    xd = df[(df.kind == "xdomain") & (df.train == "harm6_ptbxl") & (df.seed == 0)]
-    evals = ["harm6_ptbxl"] + [e for e in ["harm6_code15", "harm6_sph", "harm6_chapman", "harm6_cpsc2018", "harm6_cpsc_extra", "harm6_georgia", "harm6_ningbo"] if (xd["eval"] == e).any()]
-    vals = {("harm6_ptbxl", m): val.get(("harm6_ptbxl", m)) for m in ORDER}
-    for r in xd.itertuples():
-        vals[(r.eval, r.model)] = r.macro_auroc
+    # mean over independent repetitions (full label budget), whiskers = min-max over repetitions
+    rat = df["ratio"].astype(float) if "ratio" in df else pd.Series(100.0, index=df.index)
+    h6 = df[(df.train == "harm6_ptbxl") & (df["mode"] == "finetuning_linear") & (rat == 100)]
+    evals = ["harm6_ptbxl"] + [e for e in ["harm6_code15", "harm6_sph", "harm6_chapman", "harm6_cpsc2018", "harm6_cpsc_extra", "harm6_georgia", "harm6_ningbo"] if (h6["eval"] == e).any()]
+    vals, err = {}, {}
+    for (e, m), g in h6.groupby(["eval", "model"]).macro_auroc:
+        vals[(e, m)] = g.mean(); err[(e, m)] = (g.min(), g.max())
     models = [m for m in ORDER if any(vals.get((e, m)) for e in evals)]
-    fig, ax = plt.subplots(figsize=(max(6, 1.6 * len(evals) + 2), 4.2))
-    grouped(ax, evals, [(m, NAME[m], C[m]) for m in models], vals, width=0.18, ylim=(0.5, 1.02))
-    legend_below(ax, 5)
-    lab = {"harm6_ptbxl": "PTB-XL\n(in-distribution)", "harm6_code15": "CODE-15%\n(Brazil)", "harm6_sph": "SPH\n(China)", "harm6_chapman": "Chapman\n(China)",
+    lab = {"harm6_ptbxl": "PTB-XL\n(Germany)", "harm6_code15": "CODE-15%\n(Brazil)", "harm6_sph": "SPH\n(China)", "harm6_chapman": "Chapman\n(China)",
            "harm6_cpsc2018": "CPSC2018\n(China)", "harm6_cpsc_extra": "CPSC-Extra\n(China)", "harm6_georgia": "Georgia\n(USA)", "harm6_ningbo": "Ningbo\n(China)"}
-    ax.set_xticklabels([lab.get(e, e) for e in evals])
-    ax.set_title("Cross-domain transfer: trained on PTB-XL (Germany), 6 shared labels, no re-training", loc="left", fontsize=10.5)
+    fig, ax = plt.subplots(figsize=(max(6, 1.6 * len(evals) + 2), 4.2))
+    grouped(ax, evals, [(m, NAME[m], C[m]) for m in models], vals, width=0.18, ylim=(0.5, 1.02), err=err)
+    legend_below(ax, 5)
+    ax.set_xticklabels([("PTB-XL\n(in-distribution)" if e == "harm6_ptbxl" else lab.get(e, e)) for e in evals])
+    nrep = int(h6.groupby(["eval", "model"]).size().max())
+    ax.set_title(f"Cross-domain transfer: trained on PTB-XL (Germany), 6 shared labels, no re-training (mean of {nrep} runs, whiskers = range)", loc="left", fontsize=10)
     fig.tight_layout(); fig.savefig(out / "xdomain_harm6.png", dpi=160); plt.close(fig)
+
+    # 2b. reverse transfer: trained on CODE-15%
+    rv = df[(df.train == "harm6_code15") & (df["mode"] == "finetuning_linear") & (rat == 100)]
+    if len(rv):
+        evals = ["harm6_code15"] + [e for e in ["harm6_ptbxl", "harm6_sph", "harm6_chapman", "harm6_cpsc2018", "harm6_cpsc_extra", "harm6_georgia", "harm6_ningbo"] if (rv["eval"] == e).any()]
+        vals = {(e, m): g.mean() for (e, m), g in rv.groupby(["eval", "model"]).macro_auroc}
+        models = [m for m in ORDER if any(vals.get((e, m)) for e in evals)]
+        fig, ax = plt.subplots(figsize=(max(6, 1.6 * len(evals) + 2), 4.2))
+        grouped(ax, evals, [(m, NAME[m], C[m]) for m in models], vals, width=0.18, ylim=(0.5, 1.02))
+        legend_below(ax, 5)
+        ax.set_xticklabels([("CODE-15%\n(in-distribution)" if e == "harm6_code15" else lab.get(e, e)) for e in evals])
+        ax.set_title("Reverse transfer: trained on CODE-15% (Brazil; 10 of 98 folds, 50 epochs), same 6 labels, no re-training", loc="left", fontsize=10)
+        fig.tight_layout(); fig.savefig(out / "xdomain_reverse.png", dpi=160); plt.close(fig)
 
     # 3. Chongqing ACS per label
     acs = tr[tr.train == "acs_chongqing"]
