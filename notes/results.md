@@ -83,17 +83,19 @@ Training on CODE-15% uses 10 of its 98 folds (34.5k records, 50 epochs; 338k × 
 
 ## Unseen task: Chagas disease (trained on CODE-15% self-reported label; SaMi-Trop sensitivity, PTB-XL specificity)
 
-Training on the same 10 CODE-15% folds (41.1k records, 742 self-reported Chagas positives), 50 epochs, all record lengths kept (95 % of the positives are 7 s traces). CODE-15% test fold: n = 3423, 54 positives.
+Training on the same 10 CODE-15% folds (34.3k training records, 620 self-reported Chagas positives), 50 epochs, all record lengths kept. Evaluation (`src/chagas_eval.py`, `outputs/chagas_<model>_s0.json`): CODE-15% test fold (n = 3423, 54 positives, 200-resample bootstrap CI), SaMi-Trop (1631 serologically confirmed positives → sensitivity), PTB-XL test fold (2198 assumed negatives → specificity), and the pooled SaMi-Trop + PTB-XL AUROC, the Challenge-2025 style "strong-label" evaluation. Operating point: the threshold that gives 90 % specificity on PTB-XL.
 
-| Model | CODE-15% test AUROC | AUPRC |
-|---|---|---|
-| ECGFounder | 0.885 | 0.199 |
-| S4 | 0.880 | 0.141 |
-| ECG-CPC | 0.879 | 0.215 |
-| Net-1D | 0.855 | 0.165 |
-| ECG-JEPA | not evaluable: 10 s input window, 7 s traces are dropped → 1351 test records with a single positive | – |
+| Model | CODE-15% AUROC (95 % CI) | AUPRC | sens. SaMi-Trop @ spec 0.90 PTB-XL | sens. CODE-15% @ same thr. | pooled SaMi-Trop vs PTB-XL AUROC |
+|---|---|---|---|---|---|
+| ECGFounder | 0.885 (0.847–0.916) | 0.199 | 0.158 | 0.389 | 0.376 |
+| S4 | 0.880 (0.839–0.912) | 0.141 | 0.097 | 0.259 | 0.265 |
+| ECG-CPC | 0.878 (0.838–0.909) | 0.215 | 0.162 | 0.426 | 0.333 |
+| Net-1D | 0.855 (0.809–0.889) | 0.165 | 0.143 | 0.222 | 0.346 |
+| ECG-JEPA | not evaluable (10 s input window drops the 7 s traces: 1351 test records, 1 positive) | – | – | – | – |
 
-The four evaluable models are within 0.03 of each other; ECG-CPC has the best precision-recall. ECG-JEPA's fixed 10 s input makes it unusable on the Chagas data as released (an ablation with zero-padding to 10 s is possible but changes its protocol). SaMi-Trop evaluation (all 1631 records Chagas-positive → sensitivity at a threshold fixed on CODE-15%) crashed on 2026-11-12 because the upstream loader builds a training set even in eval mode and SaMi-Trop has no training split; fixed in `src/patch_upstream.py` (test-only datasets reuse the test frame for the never-iterated train/val loaders) and re-queued. PTB-XL evaluations (all negative, specificity) are done; `src/chagas_eval.py` combines the three once SaMi-Trop is in.
+Reading: in distribution the four evaluable models are within one CI of each other (0.855–0.885), and the task looks learnable. It is not what it looks like. On confirmed positives every model is close to useless: 10–16 % sensitivity at 90 % specificity on PTB-XL, and the pooled AUROC is *below 0.5* for all four (0.27–0.38), i.e. German controls receive higher Chagas scores than Brazilian serologically confirmed cases. SaMi-Trop scores sit at the level of CODE-15% negatives (median 0.002 vs 0.001 for ECG-CPC).
+
+Error analysis (2026-11-12, `notes/plan.md`): the self-reported label is confounded with the recording format. In the CODE-15% training folds the positive rate is 2.84 % among 7 s records (2934 samples, n = 20.9k) and 0.20 % among 10 s records (4096 samples, n = 13.4k); in the test fold 53 of 54 positives are 7 s traces. The models learn that signature: *among negatives only*, the Chagas score separates 7 s from 10 s records with AUROC 0.92 (ECG-CPC, ECGFounder, Net-1D) to 0.96 (S4). Restricted to 7 s records the in-distribution AUROC drops to 0.78–0.83. SaMi-Trop records are all 10 s (4096 samples), so they fall on the "negative" side of the shortcut regardless of disease. The record length itself is never seen by the models (2.5 s crops), so the cue must be a device/era characteristic of the signal that co-varies with the trace length in the TNMG network; SaMi-Trop preprocessing was checked against CODE-15% (per-lead std 0.23–0.43 vs 0.20–0.47, means ≈ 0, same 400 Hz pipeline) and is not the cause. Pretraining does not protect against this shortcut: ECGFounder, ECG-CPC and the from-scratch models fail identically. This is the clearest "reality check" result of the project: an unseen task where in-distribution AUROC, CIs and calibration (ECE 0.003–0.013) all look fine and the model has learned the acquisition protocol instead of the disease. Possible follow-up if GPU time allows: train on 7 s records only, or on a length-balanced subsample, and re-test on SaMi-Trop.
 
 ## Paper reference values (finetuning, macro-AUROC)
 
@@ -179,6 +181,8 @@ Three things appear under shift that are absent in distribution. (1) Calibration
 Other targets (macro ECE, seed 0): SPH 0.018–0.020, CPSC-Extra 0.023–0.032, Georgia 0.034–0.040, CPSC2018 0.052–0.070, Chapman 0.066–0.072, Ningbo 0.089–0.107 for all models — the two Chapman-family sets are the worst-calibrated targets for everyone, i.e. calibration under shift is a property of the target's label prevalence more than of the model, with the single exception of ECGFounder on CODE-15%.
 
 **Chongqing ACS (n=946; 291 female / 655 male; age 40–60 n=227, 60–80 n=607, >80 n=95; <40 too small).** Macro ECE 0.089–0.104 for every model, driven by UA (unstable angina): ECE 0.27–0.40, the other five labels ≤ 0.09 — UA is both the least predictable label and the one where every model is over-confident. CIs are ±0.02, wider than every between-model gap, so the ranking on this task is not statistically resolved by one or two runs. Women are easier than men for every model and both runs (female 0.84–0.87 vs male 0.78–0.82, gap 0.04–0.07), and 40–60-year-olds are the hardest age group (0.75–0.80 vs 0.82–0.85 for 60–80).
+
+Repetitions and reverse direction (2026-11-12, `notes/analysis_2026-11-12.csv`, 250 analyses): the CODE-15% sex gap is reproducible for the models that have it. Female − male AUROC over the three repetitions: ECG-CPC +0.10 / +0.06 / +0.06, Net-1D +0.10 / +0.11 / +0.08, ECGFounder +0.02 / +0.01 / +0.01, ECG-JEPA +0.01 / +0.01 / +0.02; S4 varies with the run (+0.05 / 0.00 / +0.01), consistent with its unstable transfer. The >80 age group stays the weakest for every model in every repetition. Trained on CODE-15% and evaluated on PTB-XL the gap vanishes (−0.004 to −0.009 for all five) and the ECE stays ≤ 0.024, so the subgroup gap is a property of the PTB-XL → CODE-15% direction, not of the models. Calibration on the other targets is dominated by the label-set mismatch: macro ECE 0.06–0.10 on Chapman and Ningbo for every model in both directions (Ningbo has no AFIB label), ≤ 0.03 on CPSC-Extra and SPH.
 
 ## Pipeline checks
 - eval-only smoke test (job 352136): Net-1D best ckpt trained on ptbxl_all re-evaluated on ptbxl_all via `cluster/eval_bench.sh` → 0.92951 agg (training run reported 0.92952). Cross-domain path validated.
