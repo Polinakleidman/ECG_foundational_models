@@ -5,7 +5,7 @@
 #   eval MODEL TRAIN_DS EVAL_DS EVAL_MODE [SEED]   -> cluster/eval_bench.sh  (cross-domain eval-only)
 # Either may end with extra args, e.g. --epochs 50 or --label-ratio 10 (the latter adds the _r10 run-dir suffix).
 # The first *eligible* line is submitted and moved to cluster/queue.done. A line is eligible when its
-# preprocessed data exists and, for eval lines, the source run's best_model.ckpt exists. Finished runs are skipped.
+# preprocessed data exists and, for eval lines, the source run has finished (test predictions exported). Finished runs are skipped.
 # Run on the login node:  setsid nohup bash cluster/queue_runner.sh >> logs/queue_runner.log 2>&1 < /dev/null &
 ROOT=/home/polina.kleidman/ecg-fm-ood
 Q=$ROOT/cluster/queue.txt; DONE=$ROOT/cluster/queue.done; MAXJ=${MAXJ:-4}
@@ -39,7 +39,7 @@ for i, l in enumerate(lines):
         src = f"{root}/outputs/{mode}/{m}_{tr}_s{seed}{tag(t)}"
         if glob.glob(run + "/predictions/*/agg/*.npz"):
             print(f"{i}|done|{l}"); break
-        if glob.glob(src + "/outputs/version_*/best_model.ckpt") and data_ok(ev):
+        if glob.glob(src + "/predictions/*/agg/*.npz") and data_ok(ev):  # source training finished (not just a mid-training best_model.ckpt)
             print(f"{i}|eval|{l}"); break
     else:
         m, ds, mode = t[:3]; seed = t[3] if len(t) > 3 else "0"

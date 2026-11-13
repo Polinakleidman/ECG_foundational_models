@@ -162,12 +162,16 @@ def label_efficiency(df, out):
     panels = [("harm6_ptbxl", "PTB-XL (in-distribution)"), ("harm6_code15", "CODE-15% (Brazil, shift)"), ("harm6_georgia", "Georgia (USA)")]
     fig, axes = plt.subplots(1, len(panels), figsize=(4.2 * len(panels), 4.0), sharey=True)
     for ax, (ev, title) in zip(axes, panels):
-        t = x[x["eval"] == ev].groupby(["model", "ratio"]).macro_auroc.mean()
+        g = x[x["eval"] == ev].groupby(["model", "ratio"]).macro_auroc
+        t, lo, hi, cnt = g.mean(), g.min(), g.max(), g.count()
         for m in ORDER:
             if m not in t.index.get_level_values(0):
                 continue
             ser = t.loc[m].sort_index()
             ax.plot(ser.index, ser.values, "-o", color=C[m], lw=2, ms=6, label=NAME[m] + (" *" if m == "ecg_jepa_multiblock" and ev == "harm6_code15" else ""))
+            rep = [r for r in ser.index if cnt.loc[(m, r)] > 1]  # min–max whiskers where a cell has several repetitions
+            if rep:
+                ax.vlines(rep, [lo.loc[(m, r)] for r in rep], [hi.loc[(m, r)] for r in rep], color=C[m], lw=1.2)
         ax.set_xscale("log"); ax.set_xticks([1, 5, 10, 25, 100]); ax.set_xticklabels(["1 %", "5 %", "10 %", "25 %", "100 %"])
         ax.set_xlabel("share of PTB-XL training labels"); ax.set_title(title, fontsize=10, loc="left")
         ax.set_ylim(0.5, 1.0); ax.grid(True, axis="x", color="#e8e7e2", lw=0.6)
