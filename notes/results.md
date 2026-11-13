@@ -101,7 +101,7 @@ Error analysis (2026-11-12, `notes/plan.md`): the self-reported label is confoun
 
 ![Label efficiency](../figures/label_efficiency.png)
 
-`--label-ratio N` keeps a stratified-fold-agnostic random N % of the PTB-XL training records (17.1k → 171 / 855 / 1.7k / 4.3k; validation and test complete; `LABEL_SEED` = 0), everything else as in the full runs. Evaluated in distribution and, without re-training, on CODE-15%, Georgia and SPH. Values at 100 % are the three-run means from the cross-domain table; the other cells are single runs (block running, 2026-11-13: 1 % and 5 % complete, 10 % partial, 25 % queued).
+`--label-ratio N` keeps a stratified-fold-agnostic random N % of the PTB-XL training records (17,418 → 174 / 871 / 1,742 / 4,355; validation and test complete; `LABEL_SEED` = 0), everything else as in the full runs. Evaluated in distribution and, without re-training, on CODE-15%, Georgia and SPH. Values at 100 % are the three-run means from the cross-domain table; the other cells are single runs (block running, 2026-11-13: 1 % and 5 % complete, 10 % partial, 25 % queued).
 
 | Model | PTB-XL 1 % | 5 % | 10 % | 100 % | CODE-15% 1 % | 5 % | 10 % | 100 % | Georgia 1 % | 5 % | 10 % | 100 % |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -113,7 +113,7 @@ Error analysis (2026-11-12, `notes/plan.md`): the self-reported label is confoun
 
 \* ECG-JEPA was pretrained on CODE-15%.
 
-- **This is where pretraining pays.** With 171 labelled PTB-XL records ECGFounder reaches 0.951 in distribution and 0.821 on CODE-15%; S4 reaches 0.823 and 0.578, Net-1D 0.856 and 0.637. In distribution the from-scratch models catch up at 5 % (≥ 0.96), under shift they do not: at 5 % S4 and Net-1D are at 0.65 on CODE-15% against 0.887 for ECGFounder, and S4 needs the full label set to reach 0.83.
+- **This is where pretraining pays.** With 174 labelled PTB-XL records ECGFounder reaches 0.951 in distribution and 0.821 on CODE-15%; S4 reaches 0.823 and 0.578, Net-1D 0.856 and 0.637. In distribution the from-scratch models catch up at 5 % (≥ 0.96), under shift they do not: at 5 % S4 and Net-1D are at 0.65 on CODE-15% against 0.887 for ECGFounder, and S4 needs the full label set to reach 0.83.
 - **Not all FMs are label-efficient.** ECG-CPC behaves like a from-scratch model at 1 % (0.811 in distribution, 0.534 on CODE-15%, 0.716 on Georgia) and only matches ECGFounder from 5 % on in distribution; under shift it is still 0.17 behind at 5 %. The small SSM pretrained on MIMIC-IV-ECG transfers its features well with enough labels (cross-domain table) but is no help in the few-label regime, where the large ECGFounder (HEEDB, 10 M ECGs, supervised pretraining with 150 labels) is.
 - Georgia and SPH tell the same story with smaller gaps (Georgia 1 %: ECGFounder 0.910, ECG-JEPA 0.926 vs 0.72–0.77 for the rest).
 - Caveats: single runs; the from-scratch models' CODE-15% numbers carry the ±0.05 run-to-run spread documented above (Net-1D 10 % > 100 % is that noise); every ratio is trained for 100 epochs, so the 1 % runs see 100× fewer gradient steps than the full ones (a fixed-step protocol would favour the small subsets slightly). Power-law fits C·N^(−α) + L₀ follow once the 25 % cells are in.
