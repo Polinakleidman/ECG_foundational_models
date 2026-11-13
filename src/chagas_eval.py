@@ -7,7 +7,7 @@
 Operating point: threshold at 90 % specificity on the CODE-15% *validation*-free proxy = PTB-XL negatives
 (reported) AND the threshold giving 90 % specificity on CODE-15% test negatives (transfer check).
 
-python src/chagas_eval.py MODEL [MODE] [SEED]   -> prints a json summary, writes outputs/chagas_<model>_s<seed>.json
+python src/chagas_eval.py MODEL [MODE] [SEED] [TRAIN_TASK=chagas_code15]   -> prints a json summary, writes outputs/chagas_<model>_s<seed>.json
 """
 import json
 import sys
@@ -21,16 +21,16 @@ sys.path.insert(0, str(ROOT / "src"))
 from analysis import load_run, sens_spec, threshold_at_specificity, bootstrap_ci, ece  # noqa: E402
 
 
-def main(model, mode="finetuning_linear", seed="0"):
-    src = ROOT / "outputs" / mode / f"{model}_chagas_code15_s{seed}"
+def main(model, mode="finetuning_linear", seed="0", train="chagas_code15"):
+    src = ROOT / "outputs" / mode / f"{model}_{train}_s{seed}"
     p_code, y_code, _ = load_run(src)
     p_code, y_code = p_code[:, 0], y_code[:, 0]
     xd = ROOT / "outputs" / "xdomain" / mode
-    p_sami, _, _ = load_run(xd / f"{model}_chagas_code15__chagas_samitrop_s{seed}")
-    p_ptb, _, _ = load_run(xd / f"{model}_chagas_code15__chagas_ptbxl_s{seed}")
+    p_sami, _, _ = load_run(xd / f"{model}_{train}__chagas_samitrop_s{seed}")
+    p_ptb, _, _ = load_run(xd / f"{model}_{train}__chagas_ptbxl_s{seed}")
     p_sami, p_ptb = p_sami[:, 0], p_ptb[:, 0]
     pooled_p = np.concatenate([p_sami, p_ptb]); pooled_y = np.concatenate([np.ones(len(p_sami)), np.zeros(len(p_ptb))])
-    out = {"model": model, "mode": mode, "seed": seed,
+    out = {"model": model, "mode": mode, "seed": seed, "train": train,
            "code15_test": {"n": int(len(y_code)), "pos": int(y_code.sum()),
                            "auroc": float(roc_auc_score(y_code, p_code)),
                            "auroc_ci": bootstrap_ci(lambda a, b: roc_auc_score(a, b), y_code[:, None], p_code[:, None], 200),
@@ -48,7 +48,7 @@ def main(model, mode="finetuning_linear", seed="0"):
                      "sens_code15": sens_c, "spec_code15": spec_c}
     out["score_dist"] = {k: {"median": float(np.median(v)), "p90": float(np.quantile(v, .9))}
                          for k, v in [("samitrop", p_sami), ("ptbxl", p_ptb), ("code15_pos", p_code[y_code == 1]), ("code15_neg", p_code[y_code == 0])]}
-    (ROOT / "outputs" / f"chagas_{model}_s{seed}.json").write_text(json.dumps(out, indent=1))
+    (ROOT / "outputs" / f"chagas_{model}_s{seed}{'' if train == 'chagas_code15' else '_' + train[len('chagas_code15'):]}.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
 
 

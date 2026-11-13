@@ -1,0 +1,13 @@
+# Chagas follow-up (2026-11-13): train on 7 s traces only (no acquisition-format shortcut), eval SaMi-Trop / PTB-XL
+cpc chagas_code15_7s finetuning_linear 0 --epochs 50
+eval cpc chagas_code15_7s chagas_samitrop finetuning_linear 0
+eval cpc chagas_code15_7s chagas_ptbxl finetuning_linear 0
+s4 chagas_code15_7s finetuning_linear 0 --epochs 50
+eval s4 chagas_code15_7s chagas_samitrop finetuning_linear 0
+eval s4 chagas_code15_7s chagas_ptbxl finetuning_linear 0
+ecg_founder chagas_code15_7s finetuning_linear 0 --epochs 50
+eval ecg_founder chagas_code15_7s chagas_samitrop finetuning_linear 0
+eval ecg_founder chagas_code15_7s chagas_ptbxl finetuning_linear 0
+net1d chagas_code15_7s finetuning_linear 0 --epochs 50
+eval net1d chagas_code15_7s chagas_samitrop finetuning_linear 0
+eval net1d chagas_code15_7s chagas_ptbxl finetuning_linear 0

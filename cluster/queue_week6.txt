@@ -1,0 +1,31 @@
+# week-6 queue (2026-11-13): second repetition of the few-label runs (seed 1 = different 1 %/5 % subset and init), evals under shift
+net1d harm6_ptbxl finetuning_linear 1 --label-ratio 1
+eval net1d harm6_ptbxl harm6_code15 finetuning_linear 1 --label-ratio 1
+eval net1d harm6_ptbxl harm6_georgia finetuning_linear 1 --label-ratio 1
+s4 harm6_ptbxl finetuning_linear 1 --label-ratio 1
+eval s4 harm6_ptbxl harm6_code15 finetuning_linear 1 --label-ratio 1
+eval s4 harm6_ptbxl harm6_georgia finetuning_linear 1 --label-ratio 1
+cpc harm6_ptbxl finetuning_linear 1 --label-ratio 1
+eval cpc harm6_ptbxl harm6_code15 finetuning_linear 1 --label-ratio 1
+eval cpc harm6_ptbxl harm6_georgia finetuning_linear 1 --label-ratio 1
+ecg_founder harm6_ptbxl finetuning_linear 1 --label-ratio 1
+eval ecg_founder harm6_ptbxl harm6_code15 finetuning_linear 1 --label-ratio 1
+eval ecg_founder harm6_ptbxl harm6_georgia finetuning_linear 1 --label-ratio 1
+ecg_jepa_multiblock harm6_ptbxl finetuning_linear 1 --label-ratio 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15 finetuning_linear 1 --label-ratio 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_georgia finetuning_linear 1 --label-ratio 1
+net1d harm6_ptbxl finetuning_linear 1 --label-ratio 5
+eval net1d harm6_ptbxl harm6_code15 finetuning_linear 1 --label-ratio 5
+eval net1d harm6_ptbxl harm6_georgia finetuning_linear 1 --label-ratio 5
+s4 harm6_ptbxl finetuning_linear 1 --label-ratio 5
+eval s4 harm6_ptbxl harm6_code15 finetuning_linear 1 --label-ratio 5
+eval s4 harm6_ptbxl harm6_georgia finetuning_linear 1 --label-ratio 5
+cpc harm6_ptbxl finetuning_linear 1 --label-ratio 5
+eval cpc harm6_ptbxl harm6_code15 finetuning_linear 1 --label-ratio 5
+eval cpc harm6_ptbxl harm6_georgia finetuning_linear 1 --label-ratio 5
+ecg_founder harm6_ptbxl finetuning_linear 1 --label-ratio 5
+eval ecg_founder harm6_ptbxl harm6_code15 finetuning_linear 1 --label-ratio 5
+eval ecg_founder harm6_ptbxl harm6_georgia finetuning_linear 1 --label-ratio 5
+ecg_jepa_multiblock harm6_ptbxl finetuning_linear 1 --label-ratio 5
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15 finetuning_linear 1 --label-ratio 5
+eval ecg_jepa_multiblock harm6_ptbxl harm6_georgia finetuning_linear 1 --label-ratio 5

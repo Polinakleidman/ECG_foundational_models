@@ -147,6 +147,7 @@ def infer_proc(run_dir: Path):
     ev = m.group(3) or m.group(2)
     base = re.sub(r"^(harm6_|chagas_|acs_)", "", ev)
     base = "ptbxl" if base.startswith("ptbxl") else {"code15_diag": "code15"}.get(base, base)
+    base = base[:-3] if base.endswith("_7s") else base  # chagas_code15_7s -> code15
     key = base[:-3] if base.endswith("all") and base[:-3] in PROC else base  # code15all -> code15 proc dir
     return (ROOT / "data/proc" / PROC[key], base) if key in PROC else (None, None)
 

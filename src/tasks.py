@@ -68,6 +68,16 @@ def chagas_code15(df):
     return df
 
 
+def chagas_code15_7s(df):
+    """Chagas follow-up (2026-11-13): train only on the 7 s (2934-sample) CODE-15% traces, where 95 % of the self-reported
+    positives are, so the model cannot use the 7 s-vs-10 s acquisition signature as a shortcut. Val/test folds unchanged."""
+    df = chagas_code15(df)
+    mx = df.strat_fold.max()
+    keep = (df.strat_fold >= mx - 1) | (df.data_length < 4000)
+    print(f"chagas_code15_7s: training rows {int((df.strat_fold < mx - 1).sum())} -> {int((keep & (df.strat_fold < mx - 1)).sum())}")
+    return df[keep]
+
+
 def chagas_const(value):
     def f(df):
         df = df.copy()
@@ -102,6 +112,7 @@ def _resolve(name):
         return len(harm6.LABELS), harm6.LABELS, harm6_factory(name[len("harm6_"):])
     reg = {
         "chagas_code15": (1, CHAGAS, chagas_code15),
+        "chagas_code15_7s": (1, CHAGAS, chagas_code15_7s),
         "chagas_samitrop": (1, CHAGAS, chagas_const(1.0)),
         "chagas_ptbxl": (1, CHAGAS, chagas_const(0.0)),
         "acs_chongqing": (len(ACS), ACS, acs_chongqing),
