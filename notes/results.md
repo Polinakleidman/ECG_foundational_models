@@ -243,6 +243,18 @@ Error analysis of the CODE-15% sex gap (2026-11-16, `src/sexgap.py`, `outputs/se
 
 Same test fold, models trained on CODE-15% itself (one run): macro gap +0.009 to +0.029 for all five (ECG-CPC +0.026, Net-1D +0.029). Reading: (1) it is not age: for ECG-CPC and Net-1D the gap is present in every age bin from 40 up (+0.06 to +0.14), and the sexes have the same mean age. (2) It is not one label: for the two affected models the conduction labels 1AVB, RBBB and LBBB (and SBRAD for ECG-CPC) are all worse in men, AFIB is the only label with the opposite sign for everyone. (3) It is the transfer, not the data: trained on CODE-15% the same models show a gap of 0.03 at most on the same records. So what the PTB-XL-trained ECG-CPC and Net-1D fail to transfer are mostly the conduction-block patterns in male CODE-15% recordings, where QRS amplitudes are larger; ECGFounder and ECG-JEPA, whose features are the most robust under this shift, show no such gap. With 4–16 positives per label and sex the per-label cells have CIs of ±0.1 or more, so only the macro gap and its sign pattern are reliable, and they are consistent over three repetitions.
 
+Paired model comparisons (2026-11-16, `src/paired.py`, `outputs/paired_2026-11-16.csv`): 2000 bootstrap resamples of the *same* test records for every model, a model's score per resample = mean over its three repetitions, 95 % percentile CI of the difference. This is the right test for "is A better than B on this test set"; the single-run CIs quoted above are CIs of a level, not of a difference. Differences whose CI excludes zero:
+
+| Setting (n) | Significant orderings | Not separable |
+|---|---|---|
+| ACS Chongqing (946) | ECG-CPC > ECGFounder (+0.019 [+0.008, +0.030]) and > Net-1D (+0.024); ECG-JEPA > ECGFounder (+0.015 [+0.002, +0.028]) and > Net-1D; S4 > Net-1D (+0.015) | ECG-CPC vs ECG-JEPA (+0.004), ECG-CPC vs S4 (+0.010 [−0.000, +0.020]), S4 vs ECGFounder (+0.009), ECGFounder vs Net-1D (+0.005) |
+| PTB-XL harm6 in distribution (2198) | everyone > Net-1D (+0.003 to +0.005); ECG-CPC > ECG-JEPA and > S4 (+0.002) | the four non-baseline models among themselves (≤ 0.002) |
+| PTB-XL → CODE-15% shift (1361) | every pair, in the order ECG-JEPA * > ECGFounder > ECG-CPC > S4 > Net-1D; smallest gap ECGFounder − ECG-CPC +0.033 [+0.007, +0.059] | none |
+| PTB-XL → Georgia shift (1037) | ECGFounder > S4, ECG-CPC, Net-1D (+0.007 to +0.010); ECG-JEPA > ECG-CPC, Net-1D | ECGFounder vs ECG-JEPA (+0.003), S4 vs ECG-CPC vs Net-1D (≤ 0.003) |
+| PTB-XL all, reproduction (2198) | ECG-CPC > every other model (+0.006 to +0.022); everyone > Net-1D | S4 vs ECG-JEPA vs ECGFounder (≤ 0.007) |
+
+Reading: under the CODE-15% shift the whole ranking is statistically solid, including the FM-vs-FM gaps. On the unseen ACS task the only solid statements are that ECG-CPC and ECG-JEPA beat ECGFounder and Net-1D by 0.015–0.024; the S4-vs-FM gaps (≤ 0.010) are not resolved with 946 test ECGs even with three repetitions, so "FMs do not separate from S4 on an unseen task" stands. In distribution ECG-CPC is reliably the best model on PTB-XL (by 0.006 over S4 on all 71 labels, by 0.002 on harm6), while ECGFounder, ECG-JEPA and S4 are tied.
+
 ## Pipeline checks
 - eval-only smoke test (job 352136): Net-1D best ckpt trained on ptbxl_all re-evaluated on ptbxl_all via `cluster/eval_bench.sh` → 0.92951 agg (training run reported 0.92952). Cross-domain path validated.
 - 2026-11-02 after the Lustre recovery (venv `~/myenv`, fresh code clone, rebuilt PTB-XL lbl_itos.pkl): the same eval-only check (job 362115) gives 0.92952 agg / 0.91494 noagg → pipeline identical to before the outage.
