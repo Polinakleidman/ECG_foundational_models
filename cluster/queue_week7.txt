@@ -1,0 +1,96 @@
+# week-7 queue (2026-11-16): confirmed-label Chagas (SaMi-Trop vs 10 s CODE-15% negatives) + evals, then SPH / Chapman as cross-domain sources
+cpc chagas_strong finetuning_linear 0
+s4 chagas_strong finetuning_linear 0
+ecg_founder chagas_strong finetuning_linear 0
+net1d chagas_strong finetuning_linear 0
+ecg_jepa_multiblock chagas_strong finetuning_linear 0
+eval cpc chagas_strong chagas_ptbxl finetuning_linear 0
+eval s4 chagas_strong chagas_ptbxl finetuning_linear 0
+eval ecg_founder chagas_strong chagas_ptbxl finetuning_linear 0
+eval net1d chagas_strong chagas_ptbxl finetuning_linear 0
+eval ecg_jepa_multiblock chagas_strong chagas_ptbxl finetuning_linear 0
+eval cpc chagas_strong chagas_code15 finetuning_linear 0
+eval s4 chagas_strong chagas_code15 finetuning_linear 0
+eval ecg_founder chagas_strong chagas_code15 finetuning_linear 0
+eval net1d chagas_strong chagas_code15 finetuning_linear 0
+eval ecg_jepa_multiblock chagas_strong chagas_code15 finetuning_linear 0
+cpc harm6_sph finetuning_linear 0
+s4 harm6_sph finetuning_linear 0
+ecg_founder harm6_sph finetuning_linear 0
+net1d harm6_sph finetuning_linear 0
+ecg_jepa_multiblock harm6_sph finetuning_linear 0
+cpc harm6_chapman finetuning_linear 0
+s4 harm6_chapman finetuning_linear 0
+ecg_founder harm6_chapman finetuning_linear 0
+net1d harm6_chapman finetuning_linear 0
+ecg_jepa_multiblock harm6_chapman finetuning_linear 0
+eval cpc harm6_sph harm6_ptbxl finetuning_linear 0
+eval cpc harm6_sph harm6_code15 finetuning_linear 0
+eval cpc harm6_sph harm6_chapman finetuning_linear 0
+eval cpc harm6_sph harm6_cpsc2018 finetuning_linear 0
+eval cpc harm6_sph harm6_cpsc_extra finetuning_linear 0
+eval cpc harm6_sph harm6_georgia finetuning_linear 0
+eval cpc harm6_sph harm6_ningbo finetuning_linear 0
+eval s4 harm6_sph harm6_ptbxl finetuning_linear 0
+eval s4 harm6_sph harm6_code15 finetuning_linear 0
+eval s4 harm6_sph harm6_chapman finetuning_linear 0
+eval s4 harm6_sph harm6_cpsc2018 finetuning_linear 0
+eval s4 harm6_sph harm6_cpsc_extra finetuning_linear 0
+eval s4 harm6_sph harm6_georgia finetuning_linear 0
+eval s4 harm6_sph harm6_ningbo finetuning_linear 0
+eval ecg_founder harm6_sph harm6_ptbxl finetuning_linear 0
+eval ecg_founder harm6_sph harm6_code15 finetuning_linear 0
+eval ecg_founder harm6_sph harm6_chapman finetuning_linear 0
+eval ecg_founder harm6_sph harm6_cpsc2018 finetuning_linear 0
+eval ecg_founder harm6_sph harm6_cpsc_extra finetuning_linear 0
+eval ecg_founder harm6_sph harm6_georgia finetuning_linear 0
+eval ecg_founder harm6_sph harm6_ningbo finetuning_linear 0
+eval net1d harm6_sph harm6_ptbxl finetuning_linear 0
+eval net1d harm6_sph harm6_code15 finetuning_linear 0
+eval net1d harm6_sph harm6_chapman finetuning_linear 0
+eval net1d harm6_sph harm6_cpsc2018 finetuning_linear 0
+eval net1d harm6_sph harm6_cpsc_extra finetuning_linear 0
+eval net1d harm6_sph harm6_georgia finetuning_linear 0
+eval net1d harm6_sph harm6_ningbo finetuning_linear 0
+eval ecg_jepa_multiblock harm6_sph harm6_ptbxl finetuning_linear 0
+eval ecg_jepa_multiblock harm6_sph harm6_code15 finetuning_linear 0
+eval ecg_jepa_multiblock harm6_sph harm6_chapman finetuning_linear 0
+eval ecg_jepa_multiblock harm6_sph harm6_cpsc2018 finetuning_linear 0
+eval ecg_jepa_multiblock harm6_sph harm6_cpsc_extra finetuning_linear 0
+eval ecg_jepa_multiblock harm6_sph harm6_georgia finetuning_linear 0
+eval ecg_jepa_multiblock harm6_sph harm6_ningbo finetuning_linear 0
+eval cpc harm6_chapman harm6_ptbxl finetuning_linear 0
+eval cpc harm6_chapman harm6_code15 finetuning_linear 0
+eval cpc harm6_chapman harm6_sph finetuning_linear 0
+eval cpc harm6_chapman harm6_cpsc2018 finetuning_linear 0
+eval cpc harm6_chapman harm6_cpsc_extra finetuning_linear 0
+eval cpc harm6_chapman harm6_georgia finetuning_linear 0
+eval cpc harm6_chapman harm6_ningbo finetuning_linear 0
+eval s4 harm6_chapman harm6_ptbxl finetuning_linear 0
+eval s4 harm6_chapman harm6_code15 finetuning_linear 0
+eval s4 harm6_chapman harm6_sph finetuning_linear 0
+eval s4 harm6_chapman harm6_cpsc2018 finetuning_linear 0
+eval s4 harm6_chapman harm6_cpsc_extra finetuning_linear 0
+eval s4 harm6_chapman harm6_georgia finetuning_linear 0
+eval s4 harm6_chapman harm6_ningbo finetuning_linear 0
+eval ecg_founder harm6_chapman harm6_ptbxl finetuning_linear 0
+eval ecg_founder harm6_chapman harm6_code15 finetuning_linear 0
+eval ecg_founder harm6_chapman harm6_sph finetuning_linear 0
+eval ecg_founder harm6_chapman harm6_cpsc2018 finetuning_linear 0
+eval ecg_founder harm6_chapman harm6_cpsc_extra finetuning_linear 0
+eval ecg_founder harm6_chapman harm6_georgia finetuning_linear 0
+eval ecg_founder harm6_chapman harm6_ningbo finetuning_linear 0
+eval net1d harm6_chapman harm6_ptbxl finetuning_linear 0
+eval net1d harm6_chapman harm6_code15 finetuning_linear 0
+eval net1d harm6_chapman harm6_sph finetuning_linear 0
+eval net1d harm6_chapman harm6_cpsc2018 finetuning_linear 0
+eval net1d harm6_chapman harm6_cpsc_extra finetuning_linear 0
+eval net1d harm6_chapman harm6_georgia finetuning_linear 0
+eval net1d harm6_chapman harm6_ningbo finetuning_linear 0
+eval ecg_jepa_multiblock harm6_chapman harm6_ptbxl finetuning_linear 0
+eval ecg_jepa_multiblock harm6_chapman harm6_code15 finetuning_linear 0
+eval ecg_jepa_multiblock harm6_chapman harm6_sph finetuning_linear 0
+eval ecg_jepa_multiblock harm6_chapman harm6_cpsc2018 finetuning_linear 0
+eval ecg_jepa_multiblock harm6_chapman harm6_cpsc_extra finetuning_linear 0
+eval ecg_jepa_multiblock harm6_chapman harm6_georgia finetuning_linear 0
+eval ecg_jepa_multiblock harm6_chapman harm6_ningbo finetuning_linear 0

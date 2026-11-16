@@ -231,6 +231,18 @@ Other targets (macro ECE, seed 0): SPH 0.018–0.020, CPSC-Extra 0.023–0.032, 
 
 Repetitions and reverse direction (2026-11-12, updated 2026-11-16 from `notes/analysis_2026-11-16.csv`): the CODE-15% sex gap is reproducible for the models that have it. Female − male AUROC over the three repetitions: ECG-CPC +0.10 / +0.06 / +0.06, Net-1D +0.10 / +0.11 / +0.08, ECGFounder +0.02 / +0.01 / +0.01, ECG-JEPA +0.03 / +0.01 / +0.02 (seed 0 after the 2026-11-14 re-evaluation); S4 varies with the run (+0.05 / 0.00 / +0.01), consistent with its unstable transfer. The >80 age group stays the weakest for every model in every repetition. Trained on CODE-15% and evaluated on PTB-XL the gap vanishes (−0.004 to −0.009 for all five) and the ECE stays ≤ 0.024, so the subgroup gap is a property of the PTB-XL → CODE-15% direction, not of the models. Calibration on the other targets is dominated by the label-set mismatch: macro ECE 0.06–0.10 on Chapman and Ningbo for every model in both directions (Ningbo has no AFIB label), ≤ 0.03 on CPSC-Extra and SPH.
 
+Error analysis of the CODE-15% sex gap (2026-11-16, `src/sexgap.py`, `outputs/sexgap_2026-11-16.csv`; test fold 776 women / 585 men, mean age 51.6 / 53.1, 4–16 positives per label and sex). Female − male AUROC, mean over the three PTB-XL-trained repetitions:
+
+| Model | macro gap | 1AVB | RBBB | LBBB | SBRAD | AFIB | STACH | within <40 | 40–60 | 60–80 | >80 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| ECGFounder | +0.010 | +0.015 | +0.076 | −0.043 | −0.010 | −0.009 | +0.032 | +0.148 | +0.011 | +0.028 | −0.017 |
+| ECG-JEPA | +0.021 | 0.000 | +0.029 | +0.022 | +0.037 | −0.011 | +0.048 | −0.019 | +0.024 | +0.020 | +0.003 |
+| ECG-CPC | +0.074 | +0.063 | +0.140 | +0.111 | +0.132 | −0.047 | +0.042 | +0.121 | +0.084 | +0.080 | +0.060 |
+| S4 | +0.018 | +0.050 | +0.022 | +0.187 | −0.176 | −0.048 | +0.071 | −0.047 | +0.021 | +0.045 | +0.154 |
+| Net-1D | +0.098 | +0.100 | +0.206 | +0.238 | +0.005 | −0.084 | +0.121 | −0.036 | +0.103 | +0.140 | +0.114 |
+
+Same test fold, models trained on CODE-15% itself (one run): macro gap +0.009 to +0.029 for all five (ECG-CPC +0.026, Net-1D +0.029). Reading: (1) it is not age: for ECG-CPC and Net-1D the gap is present in every age bin from 40 up (+0.06 to +0.14), and the sexes have the same mean age. (2) It is not one label: for the two affected models the conduction labels 1AVB, RBBB and LBBB (and SBRAD for ECG-CPC) are all worse in men, AFIB is the only label with the opposite sign for everyone. (3) It is the transfer, not the data: trained on CODE-15% the same models show a gap of 0.03 at most on the same records. So what the PTB-XL-trained ECG-CPC and Net-1D fail to transfer are mostly the conduction-block patterns in male CODE-15% recordings, where QRS amplitudes are larger; ECGFounder and ECG-JEPA, whose features are the most robust under this shift, show no such gap. With 4–16 positives per label and sex the per-label cells have CIs of ±0.1 or more, so only the macro gap and its sign pattern are reliable, and they are consistent over three repetitions.
+
 ## Pipeline checks
 - eval-only smoke test (job 352136): Net-1D best ckpt trained on ptbxl_all re-evaluated on ptbxl_all via `cluster/eval_bench.sh` → 0.92951 agg (training run reported 0.92952). Cross-domain path validated.
 - 2026-11-02 after the Lustre recovery (venv `~/myenv`, fresh code clone, rebuilt PTB-XL lbl_itos.pkl): the same eval-only check (job 362115) gives 0.92952 agg / 0.91494 noagg → pipeline identical to before the outage.

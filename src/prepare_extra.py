@@ -1,7 +1,7 @@
 """Preprocess the datasets that upstream does not know: SaMi-Trop (Chagas positives) and Chongqing ACS 2026.
 
 Produces the same memmap layout as upstream (df_memmap.pkl + memmap.npy) so run_bench.sh can use them.
-  python src/prepare_extra.py samitrop chongqing
+  python src/prepare_extra.py samitrop chongqing chagas_strong
 """
 import sys
 from pathlib import Path
@@ -61,6 +61,49 @@ def prepare_samitrop():
     finish(df, target, fs=400)
 
 
+def _memmap_record(proc, meta, i):
+    """One record (length x 12 float32) from an upstream memmap (meta = memmap_meta.npz)."""
+    fi = int(meta["file_idx"][i])
+    mm = np.memmap(proc / str(meta["filenames"][fi]), dtype=np.dtype(str(meta["dtype"])), mode="r", shape=tuple(meta["shape"][fi]))
+    s = int(meta["start"][i]); return np.asarray(mm[s:s + int(meta["length"][i])], dtype=np.float32)
+
+
+def prepare_chagas_strong(strat_folds=10, seed=0):
+    """Chagas with *confirmed* labels (2026-11-16 follow-up): SaMi-Trop (1631 serologically confirmed positives, all 10 s
+    TNMG records) vs the 10 s (>= 4000-sample) CODE-15% records whose self-reported Chagas label is 0, from the same
+    CODE-15% folds the weak-label task uses (train folds 0-9, val 98, test 99). Same acquisition format on both sides,
+    so the 7 s / 10 s signature cannot act as a shortcut. SaMi-Trop has one exam per patient -> random 10 folds;
+    CODE-15% negatives keep their patient-disjoint folds: 0-7 -> train, 98 -> 8 (val), 99 -> 9 (test).
+    Reads both existing memmaps (no raw data), writes data/proc/chagas_strong."""
+    target = OUT / "chagas_strong"
+    if (target / "memmap_meta.npz").exists():
+        print("[chagas_strong] exists"); return
+    target.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(seed)
+    rows = []
+    # SaMi-Trop
+    proc = OUT / "samitrop"; df = pd.read_pickle(proc / "df_memmap.pkl"); meta = np.load(proc / "memmap_meta.npz", allow_pickle=True)
+    folds = rng.permutation(len(df)) % strat_folds
+    for k, (i, r) in enumerate(df.iterrows()):
+        fn = f"sami_{int(r['exam_id'])}.npy"; np.save(target / fn, _memmap_record(proc, meta, i))
+        rows.append({"data": Path(fn), "exam_id": int(r["exam_id"]), "patient_id": f"sami_{int(r['exam_id'])}", "label": [0], "chagas": 1,
+                     "age": float(r["age"]), "sex": str(r["sex"]), "dataset": "samitrop", "strat_fold": int(folds[k])})
+    # CODE-15% 10 s self-reported negatives
+    proc = OUT / "code15"; df = pd.read_pickle(proc / "df_memmap.pkl"); meta = np.load(proc / "memmap_meta.npz", allow_pickle=True)
+    lab = pd.read_csv(Path("/home/polina.kleidman/ecg-fm-ood/data/labels/code15_chagas_labels.csv")).set_index("exam_id")["chagas"]
+    df = df.reset_index(drop=True)
+    y = df["id_exam"].map(lab)
+    fold_map = {**{f: f for f in range(8)}, 98: 8, 99: 9}
+    sel = df[(df.strat_fold.isin(list(fold_map))) & (df.data_length >= 4000) & (y == 0)]
+    for i, r in sel.iterrows():
+        fn = f"code_{int(r['id_exam'])}.npy"; np.save(target / fn, _memmap_record(proc, meta, i))
+        rows.append({"data": Path(fn), "exam_id": int(r["id_exam"]), "patient_id": f"code_{int(r['id_patient'])}", "label": [0], "chagas": 0,
+                     "age": float(r["age"]), "sex": str(r["sex"]), "dataset": "code15", "strat_fold": fold_map[int(r["strat_fold"])]})
+    df = pd.DataFrame(rows)
+    print("[chagas_strong] records", len(df), "positives", int(df.chagas.sum()), "per fold:", df.groupby("strat_fold").chagas.agg(["size", "sum"]).to_dict("index"), flush=True)
+    finish(df, target, fs=400)
+
+
 def prepare_chongqing(strat_folds=10):
     """Chongqing ACS: WFDB records in ECG_row_data (.dat/.hea), 500 Hz, 10 s; labels from CSV/train.csv (test.csv has none)."""
     import wfdb
@@ -103,6 +146,6 @@ def prepare_chongqing(strat_folds=10):
 if __name__ == "__main__":
     for n in sys.argv[1:] or ["samitrop", "chongqing"]:
         try:
-            {"samitrop": prepare_samitrop, "chongqing": prepare_chongqing}[n]()
+            {"samitrop": prepare_samitrop, "chongqing": prepare_chongqing, "chagas_strong": prepare_chagas_strong}[n]()
         except Exception as e:
             print(f"[{n}] FAILED: {type(e).__name__}: {e}", flush=True)

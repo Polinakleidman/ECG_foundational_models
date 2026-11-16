@@ -4,6 +4,7 @@ Registry of task names -> (num_classes, lbl_itos, prepare(df_mapped) -> df_mappe
 Names:
   harm6_<ds>        shared 6-label vocabulary (see harm6.py); ds in ptbxl, code15, code_test, chapman, sph, cpsc2018, cpsc_extra, georgia, ningbo
   chagas_code15     CODE-15% with Challenge-2025 self-reported Chagas labels (1 label)
+  chagas_strong     SaMi-Trop confirmed positives vs 10 s CODE-15% self-reported negatives (patient-level folds)
   chagas_samitrop   SaMi-Trop, all positive (evaluation only: sensitivity)
   chagas_ptbxl      PTB-XL, all negative (evaluation only: specificity)
   acs_chongqing     Chongqing ACS 2026: [STEMI, NSTEMI, UA, OMI, AMI, CTO]
@@ -78,6 +79,13 @@ def chagas_code15_7s(df):
     return df[keep]
 
 
+def chagas_strong(df):
+    """Confirmed-label Chagas: SaMi-Trop positives vs 10 s CODE-15% self-reported negatives (data/proc/chagas_strong)."""
+    df = df.copy()
+    df["label"] = df["chagas"].astype(float).apply(lambda v: _vec([v]))
+    return df
+
+
 def chagas_const(value):
     def f(df):
         df = df.copy()
@@ -113,6 +121,7 @@ def _resolve(name):
     reg = {
         "chagas_code15": (1, CHAGAS, chagas_code15),
         "chagas_code15_7s": (1, CHAGAS, chagas_code15_7s),
+        "chagas_strong": (1, CHAGAS, chagas_strong),
         "chagas_samitrop": (1, CHAGAS, chagas_const(1.0)),
         "chagas_ptbxl": (1, CHAGAS, chagas_const(0.0)),
         "acs_chongqing": (len(ACS), ACS, acs_chongqing),

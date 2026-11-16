@@ -63,6 +63,7 @@ case $DATASET in
   harm6_chapman|harm6_sph|harm6_cpsc2018|harm6_cpsc_extra|harm6_georgia|harm6_ningbo)
                D="--data $DATASET_DIR/${DATASET#harm6_} --fs-data 500 --finetune-dataset $DATASET";;
   chagas_samitrop) D="--data $DATASET_DIR/samitrop --fs-data 400 --finetune-dataset $DATASET";;
+  chagas_strong) D="--data $DATASET_DIR/chagas_strong --fs-data 400 --finetune-dataset $DATASET";;
   acs_chongqing) D="--data $DATASET_DIR/chongqing --fs-data 500 --finetune-dataset $DATASET";;
   *) echo "unknown dataset $DATASET"; exit 1;;
 esac
