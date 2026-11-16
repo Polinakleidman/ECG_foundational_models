@@ -12,7 +12,7 @@
 ROOT=/home/polina.kleidman/ecg-fm-ood; cd $ROOT || exit 1
 source /home/polina.kleidman/myenv/bin/activate
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-ls -d outputs/*/*_s[0-9]* outputs/xdomain/*/*_s[0-9]* 2>/dev/null | while read run; do
+ls -d outputs/*/*_s[0-9]* outputs/xdomain/*/*_s[0-9]* 2>/dev/null | grep -v "/stale_\|/failed_" | while read run; do  # superseded dirs kept for the record
   ls $run/predictions/*/agg/*.npz >/dev/null 2>&1 || continue
   [ -s $run/analysis.json ] && [ -z "${FORCE:-}" ] && continue
   echo "$run"

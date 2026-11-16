@@ -15,6 +15,8 @@ from analysis import load_run, macro_auroc, macro_auprc  # noqa: E402
 
 rows = []
 for npz in sorted(ROOT.glob("outputs/**/predictions/*/agg/test_0_epoch_*_agg.npz")):
+    if any(part.startswith(("failed_", "stale_")) for part in npz.parts):  # superseded run dirs kept for the record
+        continue
     run_dir = npz.parents[3]
     rel = run_dir.relative_to(ROOT / "outputs")
     kind = "xdomain" if rel.parts[0] == "xdomain" else "train"

@@ -1,6 +1,6 @@
 # Results log
 
-Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-13b.csv` (372 runs, produced by `src/collect.py` on the home copy; earlier snapshots `results_2026-11-04.csv` and `results_2026-11-08.csv` are kept).
+Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-16.csv` (389 runs, produced by `src/collect.py` on the home copy; earlier snapshots `results_2026-11-04.csv` and `results_2026-11-08.csv` are kept).
 
 ## Reproduction (in-distribution, finetuning_linear)
 
@@ -44,7 +44,7 @@ Mean over three independent repetitions per cell (individual runs in brackets, r
 |---|---|---|---|---|---|---|---|---|
 | ECG-CPC | 0.987 (0.987, 0.987, 0.987) | 0.883 (0.885, 0.889, 0.875) | 0.992 (0.993, 0.992, 0.992) | 0.983 (0.982, 0.986, 0.981) | 0.940 (0.940, 0.944, 0.936) | 0.885 (0.884, 0.888, 0.882) | 0.968 (0.968, 0.969, 0.967) | 0.968 (0.969, 0.969, 0.966) |
 | ECGFounder | 0.986 (0.986, 0.986, 0.986) | 0.916 (0.913, 0.916, 0.918) | 0.994 (0.994, 0.994, 0.993) | 0.980 (0.984, 0.977, 0.979) | 0.951 (0.948, 0.948, 0.955) | 0.894 (0.884, 0.887, 0.910) | 0.977 (0.976, 0.976, 0.979) | 0.986 (0.986, 0.987, 0.986) |
-| ECG-JEPA | 0.986 (0.985, 0.986, 0.986) | 0.984 * (0.984, 0.985, 0.983) | 0.992 (0.990, 0.993, 0.992) | 0.980 * (0.978, 0.986, 0.976) | 0.954 (0.961, 0.948, 0.954) | 0.890 (0.910, 0.896, 0.863) | 0.975 (0.974, 0.975, 0.975) | 0.980 * (0.980, 0.983, 0.978) |
+| ECG-JEPA | 0.986 (0.985, 0.986, 0.986) | 0.982 * (0.977, 0.985, 0.983) | 0.993 (0.994, 0.993, 0.992) | 0.980 * (0.978, 0.986, 0.976) | 0.954 (0.961, 0.948, 0.954) | 0.890 (0.910, 0.896, 0.863) | 0.975 (0.974, 0.975, 0.975) | 0.980 * (0.980, 0.983, 0.978) |
 | S4 | 0.986 (0.986, 0.986, 0.985) | 0.829 (0.849, 0.768, 0.870) | 0.993 (0.993, 0.993, 0.994) | 0.980 (0.979, 0.981, 0.980) | 0.942 (0.944, 0.939, 0.944) | 0.865 (0.872, 0.849, 0.873) | 0.970 (0.971, 0.969, 0.971) | 0.979 (0.979, 0.978, 0.981) |
 | Net-1D | 0.982 (0.982, 0.984, 0.982) | 0.699 (0.729, 0.681, 0.689) | 0.993 (0.993, 0.994, 0.994) | 0.978 (0.972, 0.983, 0.980) | 0.946 (0.948, 0.945, 0.944) | 0.887 (0.889, 0.884, 0.886) | 0.967 (0.966, 0.972, 0.964) | 0.984 (0.978, 0.986, 0.987) |
 | *seen in pretraining by* | – | ECG-JEPA | – | ECG-JEPA | – | – | – | ECG-JEPA |
@@ -60,7 +60,7 @@ Reading (final, three repetitions per cell, 2026-11-12): the foundation models a
 
 harm6 in-distribution on PTB-XL (finetuning_linear): ECG-CPC 0.987, ECGFounder 0.986, S4 0.986, ECG-JEPA 0.985, Net-1D 0.982.
 
-Protocol audit (2026-11-13): the queue runner used to treat an eval line as ready as soon as the source run had a `best_model.ckpt`, which Lightning writes during training. A file-time audit of all 300+ eval-only runs (`audit_evals.py`: eval start vs last checkpoint write) found that every eval used the checkpoint the training finally kept, except the ECG-JEPA seed-0 evals on CODE-15% and SPH, which were produced from the first (2026-10-29) training of that configuration before it was re-run on 2026-11-03 after a node failure. Those two cells are being re-evaluated with the current checkpoint (the in-distribution row already comes from it); the runner now requires the exported test predictions of the source run.
+Protocol audit (2026-11-13): the queue runner used to treat an eval line as ready as soon as the source run had a `best_model.ckpt`, which Lightning writes during training. A file-time audit of all 300+ eval-only runs (`audit_evals.py`: eval start vs last checkpoint write) found that every eval used the checkpoint the training finally kept, except the ECG-JEPA seed-0 evals on CODE-15% and SPH, which were produced from the first (2026-10-29) training of that configuration before it was re-run on 2026-11-03 after a node failure. Those two cells were re-evaluated with the current checkpoint on 2026-11-14 (CODE-15% 0.977 instead of 0.984, SPH 0.994 instead of 0.990; the three-run means move by −0.002 and +0.001), and the runner now requires the exported test predictions of the source run.
 
 ## Reverse transfer: trained on CODE-15% (Brazil), evaluated everywhere (harm6, finetuning_linear, one run per cell)
 
@@ -112,23 +112,23 @@ Error analysis (2026-11-12, `notes/plan.md`): the self-reported label is confoun
 
 ![Label efficiency](../figures/label_efficiency.png)
 
-`--label-ratio N` keeps a random N % of the 17,418 PTB-XL training records (174 / 871 / 1,742 / 4,355; validation and test folds complete; `LABEL_SEED` = 0), everything else as in the full runs. Evaluated in distribution and, without re-training, on CODE-15%, Georgia and SPH. Values at 100 % are the three-run means from the cross-domain table; the 1 % cells are means of two repetitions (`LABEL_SEED` 0 and 1 = different subset and initialisation; individual runs listed below the table), 5–25 % are single runs (5 % repeats queued, 2026-11-13).
+`--label-ratio N` keeps a random N % of the 17,418 PTB-XL training records (174 / 871 / 1,742 / 4,355; validation and test folds complete; `LABEL_SEED` = 0), everything else as in the full runs. Evaluated in distribution and, without re-training, on CODE-15%, Georgia and SPH. Values at 100 % are the three-run means from the cross-domain table; the 1 % and 5 % cells are means of two repetitions (`LABEL_SEED` 0 and 1 = different subset and initialisation; individual runs listed below the table), 10 % and 25 % are single runs.
 
 | Model | PTB-XL 1 % | 5 % | 10 % | 25 % | 100 % | CODE-15% 1 % | 5 % | 10 % | 25 % | 100 % | Georgia 1 % | 5 % | 10 % | 25 % | 100 % |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ECGFounder | 0.948 | 0.979 | 0.979 | 0.985 | 0.986 | 0.830 | 0.887 | 0.888 | 0.911 | 0.916 | 0.926 | 0.967 | 0.967 | 0.974 | 0.977 |
-| ECG-JEPA * | 0.960 | 0.980 | 0.979 | 0.983 | 0.986 | 0.967 * | 0.982 * | 0.978 * | 0.981 * | 0.984 * | 0.926 | 0.964 | 0.956 | 0.969 | 0.975 |
-| ECG-CPC | 0.827 | 0.979 | 0.982 | 0.985 | 0.987 | 0.556 | 0.721 | 0.800 | 0.880 | 0.883 | 0.729 | 0.955 | 0.960 | 0.969 | 0.968 |
-| S4 | 0.827 | 0.959 | 0.973 | 0.981 | 0.986 | 0.578 | 0.648 | 0.666 | 0.767 | 0.829 | 0.770 | 0.919 | 0.943 | 0.961 | 0.970 |
-| Net-1D | 0.856 | 0.968 | 0.969 | 0.981 | 0.982 | 0.617 | 0.647 | 0.720 | 0.726 | 0.699 | 0.799 | 0.916 | 0.933 | 0.961 | 0.967 |
+| ECGFounder | 0.948 | 0.978 | 0.979 | 0.985 | 0.986 | 0.830 | 0.888 | 0.888 | 0.911 | 0.916 | 0.926 | 0.966 | 0.967 | 0.974 | 0.977 |
+| ECG-JEPA * | 0.964 | 0.981 | 0.979 | 0.983 | 0.986 | 0.967 * | 0.980 * | 0.978 * | 0.981 * | 0.982 * | 0.939 | 0.962 | 0.956 | 0.969 | 0.975 |
+| ECG-CPC | 0.827 | 0.980 | 0.982 | 0.985 | 0.987 | 0.556 | 0.752 | 0.800 | 0.880 | 0.883 | 0.729 | 0.958 | 0.960 | 0.969 | 0.968 |
+| S4 | 0.827 | 0.957 | 0.973 | 0.981 | 0.986 | 0.578 | 0.608 | 0.666 | 0.767 | 0.829 | 0.770 | 0.924 | 0.943 | 0.961 | 0.970 |
+| Net-1D | 0.856 | 0.966 | 0.969 | 0.981 | 0.982 | 0.617 | 0.669 | 0.720 | 0.726 | 0.699 | 0.799 | 0.928 | 0.933 | 0.961 | 0.967 |
 
-\* ECG-JEPA was pretrained on CODE-15%. SPH: every model ≥ 0.985 from 5 % on (ECGFounder 0.964, ECG-JEPA 0.977 vs 0.79–0.87 at 1 %). Individual 1 % runs (seed 0 / seed 1), PTB-XL · CODE-15% · Georgia: ECGFounder 0.951/0.945 · 0.821/0.839 · 0.910/0.941; ECG-CPC 0.811/0.843 · 0.534/0.577 · 0.716/0.742; S4 0.823/0.831 · 0.578/0.577 · 0.741/0.799; Net-1D 0.856/0.855 · 0.637/0.597 · 0.767/0.831; ECG-JEPA CODE-15% 0.961/0.973 (its seed-1 in-distribution and Georgia cells are still running). Changing the 174-record subset moves a cell by up to 0.04 (ECG-CPC in distribution, Net-1D on CODE-15%, S4 on Georgia) and the ranking not at all.
+\* ECG-JEPA was pretrained on CODE-15%. SPH: every model ≥ 0.985 from 5 % on (ECGFounder 0.964, ECG-JEPA 0.977 vs 0.79–0.87 at 1 %). Individual 1 % runs (seed 0 / seed 1), PTB-XL · CODE-15% · Georgia: ECGFounder 0.951/0.945 · 0.821/0.839 · 0.910/0.941; ECG-CPC 0.811/0.843 · 0.534/0.577 · 0.716/0.742; S4 0.823/0.831 · 0.578/0.577 · 0.741/0.799; Net-1D 0.856/0.855 · 0.637/0.597 · 0.767/0.831; ECG-JEPA 0.961/0.967 · 0.961/0.973 · 0.926/0.952. Individual 5 % runs on CODE-15%: ECGFounder 0.887/0.889, ECG-JEPA 0.982/0.977, ECG-CPC 0.721/0.782, S4 0.648/0.568, Net-1D 0.647/0.690 (in distribution the two runs agree within 0.005 for every model, on Georgia within 0.024). Changing the subset moves a cell by up to 0.04 at 1 % and up to 0.08 at 5 % (S4 on CODE-15%), always for the from-scratch models or ECG-CPC under shift, and the ranking not at all.
 
-- **This is where pretraining pays.** With 174 labelled PTB-XL records ECGFounder reaches 0.948 in distribution and 0.830 on CODE-15% (two-run means); S4 reaches 0.827 and 0.578, Net-1D 0.856 and 0.617. In distribution the from-scratch models catch up at 5 % (≥ 0.96), under shift they do not: at 5 % S4 and Net-1D are at 0.65 on CODE-15% against 0.887 for ECGFounder; S4 needs the full label set to reach 0.83 and Net-1D never gets past 0.73. The in-distribution curves are nearly flat above 5 % for everyone, the CODE-15% curves are not: label budget matters much more out of domain than in domain, and ECGFounder's advantage under shift (≈ 0.09 at 100 %) grows to 0.21–0.25 at 1 %.
+- **This is where pretraining pays.** With 174 labelled PTB-XL records ECGFounder reaches 0.948 in distribution and 0.830 on CODE-15% (two-run means); S4 reaches 0.827 and 0.578, Net-1D 0.856 and 0.617. In distribution the from-scratch models catch up at 5 % (≥ 0.96), under shift they do not: at 5 % S4 and Net-1D are at 0.61 and 0.67 on CODE-15% against 0.888 for ECGFounder; S4 needs the full label set to reach 0.83 and Net-1D never gets past 0.73. The in-distribution curves are nearly flat above 5 % for everyone, the CODE-15% curves are not: label budget matters much more out of domain than in domain, and ECGFounder's advantage under shift (≈ 0.09 at 100 %) grows to 0.21–0.25 at 1 %.
 - **Not all FMs are label-efficient.** ECG-CPC behaves like a from-scratch model at 1 % (0.827 in distribution, 0.556 on CODE-15%, 0.729 on Georgia; both repetitions), matches ECGFounder in distribution from 5 % on, but under shift needs 25 % of the labels (0.880) to reach the level ECGFounder has at 5 %. The small SSM pretrained on MIMIC-IV-ECG transfers its features with enough labels (cross-domain table) but is no help in the few-label regime, where the large ECGFounder (HEEDB, supervised pretraining on 150 labels) is.
-- Georgia tells the same story with smaller gaps (1 %: ECGFounder 0.910, ECG-JEPA 0.926 vs 0.72–0.77 for the rest; all ≥ 0.96 from 25 % on).
-- Power-law fits 1 − AUROC = C·N^(−α) + L₀ (N = labelled records, 5 points, 3 parameters, so only indicative): in distribution α is 1.1–1.3 for ECG-CPC, S4 and Net-1D (steep, "data-hungry") and 0.7–0.85 for ECGFounder and ECG-JEPA (they start low and improve slowly), floors 0.981–0.993 (R² ≥ 0.98). On CODE-15% ECGFounder has α 0.56 with floor 0.924 (R² 0.98) and ECG-CPC α 0.42 with floor 0.964 (R² 0.98, i.e. it would keep gaining); the S4 and Net-1D curves are too noisy for a fit (R² 0.92 and 0.62, see repetition spread above).
-- Caveats: single runs above 1 %; the from-scratch models' CODE-15% numbers carry the ±0.05 run-to-run spread documented above (Net-1D 25 % > 100 % is that noise); every ratio is trained for 100 epochs, so the 1 % runs see 100× fewer gradient steps than the full ones (a fixed-step protocol would favour the small subsets slightly).
+- Georgia tells the same story with smaller gaps (1 %: ECGFounder 0.926, ECG-JEPA 0.939 vs 0.73–0.80 for the rest; all ≥ 0.96 from 25 % on).
+- Power-law fits 1 − AUROC = C·N^(−α) + L₀ (N = labelled records, 5 points, 3 parameters, fitted on the seed-0 runs, so only indicative): in distribution α is 1.1–1.3 for ECG-CPC, S4 and Net-1D (steep, "data-hungry") and 0.7–0.85 for ECGFounder and ECG-JEPA (they start low and improve slowly), floors 0.981–0.993 (R² ≥ 0.98). On CODE-15% ECGFounder has α 0.56 with floor 0.924 (R² 0.98) and ECG-CPC α 0.42 with floor 0.964 (R² 0.98, i.e. it would keep gaining); the S4 and Net-1D curves are too noisy for a fit (R² 0.92 and 0.62, see repetition spread above).
+- Caveats: single runs above 5 %; the from-scratch models' CODE-15% numbers carry the ±0.05 run-to-run spread documented above (Net-1D 25 % > 100 % is that noise); every ratio is trained for 100 epochs, so the 1 % runs see 100× fewer gradient steps than the full ones (a fixed-step protocol would favour the small subsets slightly).
 
 ## Ablation: CODE-15% evaluation on all record lengths (harm6, trained on PTB-XL, full labels, eval-only)
 
@@ -140,9 +140,9 @@ The CODE-15% test fold used above keeps only records of ≥ 4000 samples (10 s; 
 | ECG-CPC | 0.883 | 0.946 |
 | S4 | 0.829 | 0.933 |
 | Net-1D | 0.699 | 0.896 |
-| ECG-JEPA * | 0.984 | 0.977 |
+| ECG-JEPA * | 0.982 (run 0: 0.977) | 0.977 |
 
-The ranking is unchanged (ECG-JEPA, pretrained on CODE-15%, is the only model without a gain: 0.977 vs 0.984, its 10 s-only number being its own pretraining distribution), but for the PTB-XL-only models the shift is much milder on the full fold: the 7 s traces (the older TNMG acquisition format, see the Chagas section) are the *easy* part of CODE-15% for a PTB-XL-trained model, and the 10 s records carry most of the shift. So "CODE-15% is hard" is really "the 10 s CODE-15% records are hard", which is consistent with the Chagas result that the two record formats are separable from the signal alone. The protocol choice (upstream's length filter) changes the size of the from-scratch models' collapse by a factor of three (Net-1D −0.28 vs −0.09) but not the conclusion.
+The ranking is unchanged (ECG-JEPA, pretrained on CODE-15%, is the only model without a gain: 0.977 on both folds for the same run, its 10 s-only number being its own pretraining distribution), but for the PTB-XL-only models the shift is much milder on the full fold: the 7 s traces (the older TNMG acquisition format, see the Chagas section) are the *easy* part of CODE-15% for a PTB-XL-trained model, and the 10 s records carry most of the shift. So "CODE-15% is hard" is really "the 10 s CODE-15% records are hard", which is consistent with the Chagas result that the two record formats are separable from the signal alone. The protocol choice (upstream's length filter) changes the size of the from-scratch models' collapse by a factor of three (Net-1D −0.28 vs −0.09) but not the conclusion.
 
 ## Paper reference values (finetuning, macro-AUROC)
 
@@ -193,7 +193,7 @@ Status 2026-11-09: all 35 cells of paper Table 4 (finetuning, 5 models × 7 open
 
 CPSC2018 note: the upstream `setup_dataset` branch for cpsc2018 is broken (indexes a `labels` column that its own preprocessing never writes, and passes the lbl_itos dict to `multihot_encode`); the first three runs crashed with `KeyError: 'labels'`. `src/patch_upstream.py` now gives cpsc2018 the same handling as georgia/cpsc_extra (`label_filtered`, 9 classes, matching `num_classes = 9` in the upstream model init), which is the only reading consistent with the paper's 9-class CPSC2018 task. Documented deviation.
 
-## Calibration, confidence intervals and subgroups (all runs; `src/analysis.py --auto`, `notes/analysis_2026-11-09.csv`)
+## Calibration, confidence intervals and subgroups (all runs; `src/analysis.py --auto`, `notes/analysis_2026-11-16.csv`, 388 runs)
 
 Per run: 95 % bootstrap CI of the macro-AUROC (200 resamples of test records), pooled ECE and macro ECE (ECE per label, averaged over labels with positives; 15 bins), and macro-AUROC per sex and age bin (<40, 40–60, 60–80, >80; bins with <50 test records dropped). Test metadata is aligned by replaying the upstream test-fold selection (all 110 runs aligned).
 
@@ -217,7 +217,7 @@ CI half-widths are 0.005–0.010, so the S4/ECG-CPC vs ECGFounder/ECG-JEPA gap (
 
 | Model | AUROC [95 % CI] | macro ECE | worst-label ECE | female | male | <40 (n=450) | 40–60 | 60–80 | >80 (n=104) |
 |---|---|---|---|---|---|---|---|---|---|
-| ECG-JEPA * | 0.984 [0.974, 0.989] | 0.011 | STACH 0.016 | 0.990 | 0.978 | 0.993 | 0.972 | 0.984 | 0.962 |
+| ECG-JEPA * | 0.977 [0.958, 0.990] | 0.011 | SBRAD 0.021 | 0.992 | 0.961 | 0.976 | 0.985 | 0.979 | 0.898 |
 | ECGFounder | 0.913 [0.889, 0.930] | **0.080** | AFIB 0.138 | 0.923 | 0.907 | 0.813 | 0.906 | 0.909 | 0.905 |
 | ECG-CPC | 0.885 [0.851, 0.908] | 0.021 | LBBB 0.055 | **0.947** | **0.846** | 0.837 | 0.849 | 0.892 | 0.830 |
 | S4 | 0.849 [0.798, 0.882] | 0.023 | AFIB 0.052 | 0.872 | 0.825 | 0.890 | 0.843 | 0.860 | 0.735 |
@@ -229,7 +229,7 @@ Other targets (macro ECE, seed 0): SPH 0.018–0.020, CPSC-Extra 0.023–0.032, 
 
 **Chongqing ACS (n=946; 291 female / 655 male; age 40–60 n=227, 60–80 n=607, >80 n=95; <40 too small).** Macro ECE 0.089–0.104 for every model, driven by UA (unstable angina): ECE 0.27–0.40, the other five labels ≤ 0.09 — UA is both the least predictable label and the one where every model is over-confident. CIs are ±0.02, wider than every between-model gap, so the ranking on this task is not statistically resolved by one or two runs. Women are easier than men for every model and both runs (female 0.84–0.87 vs male 0.78–0.82, gap 0.04–0.07), and 40–60-year-olds are the hardest age group (0.75–0.80 vs 0.82–0.85 for 60–80).
 
-Repetitions and reverse direction (2026-11-12, `notes/analysis_2026-11-12.csv`, 250 analyses): the CODE-15% sex gap is reproducible for the models that have it. Female − male AUROC over the three repetitions: ECG-CPC +0.10 / +0.06 / +0.06, Net-1D +0.10 / +0.11 / +0.08, ECGFounder +0.02 / +0.01 / +0.01, ECG-JEPA +0.01 / +0.01 / +0.02; S4 varies with the run (+0.05 / 0.00 / +0.01), consistent with its unstable transfer. The >80 age group stays the weakest for every model in every repetition. Trained on CODE-15% and evaluated on PTB-XL the gap vanishes (−0.004 to −0.009 for all five) and the ECE stays ≤ 0.024, so the subgroup gap is a property of the PTB-XL → CODE-15% direction, not of the models. Calibration on the other targets is dominated by the label-set mismatch: macro ECE 0.06–0.10 on Chapman and Ningbo for every model in both directions (Ningbo has no AFIB label), ≤ 0.03 on CPSC-Extra and SPH.
+Repetitions and reverse direction (2026-11-12, updated 2026-11-16 from `notes/analysis_2026-11-16.csv`): the CODE-15% sex gap is reproducible for the models that have it. Female − male AUROC over the three repetitions: ECG-CPC +0.10 / +0.06 / +0.06, Net-1D +0.10 / +0.11 / +0.08, ECGFounder +0.02 / +0.01 / +0.01, ECG-JEPA +0.03 / +0.01 / +0.02 (seed 0 after the 2026-11-14 re-evaluation); S4 varies with the run (+0.05 / 0.00 / +0.01), consistent with its unstable transfer. The >80 age group stays the weakest for every model in every repetition. Trained on CODE-15% and evaluated on PTB-XL the gap vanishes (−0.004 to −0.009 for all five) and the ECE stays ≤ 0.024, so the subgroup gap is a property of the PTB-XL → CODE-15% direction, not of the models. Calibration on the other targets is dominated by the label-set mismatch: macro ECE 0.06–0.10 on Chapman and Ningbo for every model in both directions (Ningbo has no AFIB label), ≤ 0.03 on CPSC-Extra and SPH.
 
 ## Pipeline checks
 - eval-only smoke test (job 352136): Net-1D best ckpt trained on ptbxl_all re-evaluated on ptbxl_all via `cluster/eval_bench.sh` → 0.92951 agg (training run reported 0.92952). Cross-domain path validated.
