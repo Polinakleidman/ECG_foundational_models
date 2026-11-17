@@ -8,6 +8,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 # categorical palette (fixed order, validated for CVD): blue, orange, aqua, yellow, magenta
@@ -132,6 +133,37 @@ def main(csv, out):
         ax.set_xticklabels([("CODE-15%\n(in-distribution)" if e == "harm6_code15" else lab.get(e, e)) for e in evals])
         ax.set_title("Reverse transfer: trained on CODE-15% (Brazil; 10 of 98 folds, 50 epochs), same 6 labels, no re-training", loc="left", fontsize=10)
         fig.tight_layout(); fig.savefig(out / "xdomain_reverse.png", dpi=160); plt.close(fig)
+
+    # 2c. source matrix: which training domain transfers best (one run per cell; PTB-XL / CODE-15% rows = mean over repetitions)
+    src = ["harm6_ptbxl", "harm6_code15", "harm6_sph", "harm6_chapman"]
+    tg = ["harm6_ptbxl", "harm6_code15", "harm6_sph", "harm6_chapman", "harm6_cpsc2018", "harm6_cpsc_extra", "harm6_georgia", "harm6_ningbo"]
+    sm = df[df.train.isin(src) & df["eval"].isin(tg) & (df["mode"] == "finetuning_linear") & (rat == 100)]
+    if sm.train.nunique() >= 3:
+        short = {"harm6_ptbxl": "PTB-XL", "harm6_code15": "CODE-15%", "harm6_sph": "SPH", "harm6_chapman": "Chapman", "harm6_cpsc2018": "CPSC2018",
+                 "harm6_cpsc_extra": "CPSC-Extra", "harm6_georgia": "Georgia", "harm6_ningbo": "Ningbo"}
+        srcs = [s for s in src if (sm.train == s).any()]
+        models = [m for m in ORDER if (sm.model == m).any()]
+        mean = sm.groupby(["model", "train", "eval"]).macro_auroc.mean()
+        fig, axes = plt.subplots(1, len(models), figsize=(3.0 * len(models) + 1.2, 3.4), sharey=True)
+        for ax, m in zip(axes, models):
+            mat = np.full((len(srcs), len(tg)), np.nan)
+            for i, s_ in enumerate(srcs):
+                for j, e in enumerate(tg):
+                    mat[i, j] = mean.get((m, s_, e), np.nan)
+            ax.imshow(mat, cmap="Blues", vmin=0.6, vmax=1.0, aspect="auto")
+            for i in range(len(srcs)):
+                for j in range(len(tg)):
+                    v = mat[i, j]
+                    if np.isfinite(v):
+                        ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=7, color=("white" if v > 0.9 else "#0b0b0b"),
+                                fontweight=("bold" if srcs[i] == tg[j] else "normal"))
+            ax.set_xticks(range(len(tg))); ax.set_xticklabels([short[e] for e in tg], rotation=90, fontsize=7)
+            ax.set_yticks(range(len(srcs))); ax.set_yticklabels([short[s_] for s_ in srcs], fontsize=8)
+            ax.set_title(NAME[m], fontsize=10); ax.tick_params(length=0)
+            for sp in ax.spines.values(): sp.set_visible(False)
+        axes[0].set_ylabel("trained on")
+        fig.suptitle("Macro-AUROC by training source (rows) and evaluation target (columns); bold = in distribution", x=0.01, ha="left", fontsize=10)
+        fig.tight_layout(); fig.savefig(out / "source_matrix.png", dpi=160); plt.close(fig)
 
     # 3. Chongqing ACS per label
     acs = tr[tr.train == "acs_chongqing"]
