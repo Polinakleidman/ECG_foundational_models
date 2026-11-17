@@ -13,6 +13,7 @@ ROOT=/home/polina.kleidman/ecg-fm-ood
 cd $ROOT || exit 1
 [ -f cluster/runner.stop ] && { echo "runner.stop present, exiting"; exit 0; }
 echo "$(date +%F_%T) runner job $SLURM_JOB_ID on $(hostname)" >> logs/queue_runner.log
+# Queue the successor *now*, dependent on this job ending for any reason (time limit, scancel, node failure):
+# the 2026-11-17 runner died at its 12 h limit without resubmitting and the queue stalled for ~2 h.
+sbatch --dependency=afterany:$SLURM_JOB_ID $ROOT/cluster/runner_job.sh >> logs/queue_runner.log 2>&1
 timeout 11h bash cluster/queue_runner.sh >> logs/queue_runner.log 2>&1
-[ -f cluster/runner.stop ] && exit 0
-sbatch $ROOT/cluster/runner_job.sh
