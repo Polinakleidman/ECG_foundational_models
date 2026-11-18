@@ -1,6 +1,6 @@
 # Results log
 
-Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-16.csv` (389 runs, produced by `src/collect.py` on the home copy; earlier snapshots `results_2026-11-04.csv` and `results_2026-11-08.csv` are kept).
+Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-18.csv` (482 runs, produced by `src/collect.py` on the home copy; earlier snapshots `results_2026-11-04.csv` and `results_2026-11-08.csv` are kept).
 
 ## Reproduction (in-distribution, finetuning_linear)
 
@@ -82,6 +82,42 @@ Training on CODE-15% uses 10 of its 98 folds (34.5k records, 50 epochs; 338k × 
 - S4, the best model in distribution (0.984, tied with ECG-JEPA), is the worst transferer in this direction on every target (Chapman 0.903, Ningbo 0.894, CPSC-Extra 0.808, CPSC2018 0.896). ECG-JEPA also drops on Chapman (0.912) and Ningbo (0.900) even though both were in its pretraining corpus. Net-1D transfers *better* than S4 from CODE-15% while being much worse from PTB-XL: the from-scratch models' out-of-domain behaviour depends on the source, the FMs' does not.
 - ECGFounder and ECG-CPC are the most robust in both directions (worst cell 0.871/0.895 on CPSC-Extra, otherwise ≥ 0.946). Same conclusion as above, from the other side: pretraining buys robustness, not peak accuracy.
 - One run per cell (repetitions not planned, GPU budget); differences below ~0.02 should not be interpreted.
+
+## Training source: PTB-XL vs CODE-15% vs SPH vs Chapman (harm6, finetuning_linear, 2026-11-18)
+
+![Source matrix](../figures/source_matrix.png)
+
+Same six labels, same eight test folds; rows = training source, columns = evaluation target. PTB-XL and CODE-15% rows are means over the existing repetitions (3 and 1), SPH and Chapman rows are one run per cell (SPH: 100 epochs on the SPH training folds; Chapman likewise). Macro-AUROC, test-time aggregation.
+
+| Source → target | S4 | Net-1D | ECG-CPC | ECGFounder | ECG-JEPA |
+|---|---|---|---|---|---|
+| SPH → PTB-XL | 0.976 | 0.974 | 0.976 | 0.982 | 0.974 |
+| SPH → CODE-15% | **0.626** | **0.656** | **0.724** | 0.944 | 0.964 |
+| SPH → Chapman | 0.981 | 0.981 | 0.980 | 0.976 | 0.974 |
+| SPH → CPSC2018 | 0.961 | 0.974 | 0.963 | 0.967 | 0.951 |
+| SPH → CPSC-Extra | 0.839 | 0.882 | 0.857 | 0.909 | 0.845 |
+| SPH → Georgia | 0.970 | 0.972 | 0.972 | 0.978 | 0.974 |
+| SPH → Ningbo | 0.987 | 0.985 | 0.988 | 0.990 | 0.987 |
+| Chapman → PTB-XL | 0.979 | 0.975 | 0.980 | 0.977 | 0.981 |
+| Chapman → CODE-15% | **0.802** | **0.789** | 0.867 | 0.931 | 0.975 |
+| Chapman → SPH | 0.993 | 0.992 | 0.993 | 0.993 | 0.993 |
+| Chapman → CPSC2018 | 0.961 | 0.966 | 0.961 | 0.972 | 0.964 |
+| Chapman → CPSC-Extra | 0.847 | 0.902 | 0.867 | 0.896 | 0.859 |
+| Chapman → Georgia | 0.972 | 0.974 | 0.969 | 0.978 | 0.976 |
+| Chapman → Ningbo | 0.990 | 0.992 | 0.992 | 0.994 | 0.992 |
+| mean off-domain, source PTB-XL | 0.937 | 0.922 | 0.946 | 0.957 | 0.965 |
+| mean off-domain, source CODE-15% | 0.907 | 0.940 | 0.952 | 0.957 | 0.935 |
+| mean off-domain, source SPH | 0.906 | 0.918 | 0.923 | 0.964 | 0.953 |
+| mean off-domain, source Chapman | 0.935 | 0.941 | 0.947 | 0.963 | 0.963 |
+
+In distribution the new sources are the easiest datasets of the benchmark: SPH 0.995–0.996 for every model, Chapman 0.984–0.995.
+
+- CODE-15% is the only hard target, whatever the source. Every other target stays at ≥ 0.94 from every source except CPSC-Extra (0.84–0.91, 344 test records). From SPH the Brazilian data costs the from-scratch models more than from PTB-XL: S4 0.626 (0.829 from PTB-XL), Net-1D 0.656 (0.699), ECG-CPC 0.724 (0.883). From Chapman: 0.80 / 0.79 / 0.87. Net-1D trained on SPH is also badly calibrated on CODE-15% (macro ECE 0.43).
+- The pretrained encoders are source-invariant, the others are not. ECGFounder's mean off-domain AUROC is 0.957–0.964 whichever of the four sources it is fine-tuned on, ECG-JEPA 0.935–0.965; S4 moves 0.906–0.937 and ECG-CPC 0.923–0.952. On CODE-15% specifically, ECGFounder keeps 0.92–0.94 and ECG-JEPA 0.96–0.98 from any source, whereas S4/Net-1D/ECG-CPC lose 0.1–0.3 depending on where they were trained. This is the same ordering as the PTB-XL → CODE-15% result, now shown to hold for three different sources: the robustness is a property of the pretrained encoder, not of a lucky PTB-XL fit.
+- "Easy" source ≠ good source. SPH is the dataset every model solves to 0.996 in distribution and it is the worst source for the from-scratch models (mean off-domain 0.906–0.923 vs 0.937–0.946 from PTB-XL). Chapman, with the same labels, is as good a source as PTB-XL for every model. A clean in-distribution score says nothing about what the fine-tuned model has learned.
+- Country effect on the Chinese targets: from SPH or Chapman, CPSC2018 (0.95–0.97) and Ningbo (0.985–0.994) are 0.01–0.02 above the PTB-XL-sourced numbers for every model, and CPSC-Extra is unchanged. Small, consistent, and the opposite direction of the CODE-15% drop.
+- Sex gap under the new sources (female − male, CODE-15% target, `notes/analysis_2026-11-18.csv`): Chapman-sourced Net-1D +0.09, ECGFounder +0.04, ECG-JEPA +0.03, ECG-CPC +0.02, S4 +0.02; SPH-sourced ECG-CPC −0.09, S4 −0.04, Net-1D 0.00, ECGFounder +0.03, ECG-JEPA +0.03. The gap changes sign with the source for the from-scratch models, so it is not a fixed property of the CODE-15% test set either; the foundation models keep a small positive gap from every source.
+- One run per SPH/Chapman cell; the PTB-XL → CODE-15% repetitions moved ≤ 0.03 (ECG-CPC) to 0.08 (S4), so only differences ≥ 0.05 in the CODE-15% column should be read. The qualitative picture (FMs ≥ 0.92, from-scratch ≤ 0.87 on CODE-15% from any non-Brazilian source) is far outside that.
 
 ## Unseen task: Chagas disease (trained on CODE-15% self-reported label; SaMi-Trop sensitivity, PTB-XL specificity)
 
