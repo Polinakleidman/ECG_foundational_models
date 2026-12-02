@@ -1,0 +1,28 @@
+# week-9c (2026-12-03): ECG-FM (wav2vec2+CMSC+RLM, 90.9 M; ~/fmenv, Python 3.9). Pretraining saw MIMIC-IV-ECG + PhysioNet 2021
+# (PTB-XL, Chapman, Ningbo, CPSC2018, CPSC-Extra, Georgia); unseen: CODE-15%, CODE-test, SPH, Chongqing.
+# block A: PTB-XL harm6, seed 0, all targets + the input-alignment variants
+ecg_fm harm6_ptbxl finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_code15 finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_code_testall finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_code15all finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_code15@x0.5 finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_code_testall@x0.5 finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_sph finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_chapman finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_georgia finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_cpsc2018 finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_cpsc_extra finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_ningbo finetuning_linear 0
+# block B: paper reproduction cell (PTB-XL all) and the unseen ACS task
+ecg_fm ptbxl_all finetuning_linear 0
+ecg_fm acs_chongqing finetuning_linear 0
+# block C: seeds 1-2 for the headline shift cells
+ecg_fm harm6_ptbxl finetuning_linear 1
+eval ecg_fm harm6_ptbxl harm6_code15 finetuning_linear 1
+eval ecg_fm harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1
+eval ecg_fm harm6_ptbxl harm6_code_testall finetuning_linear 1
+ecg_fm harm6_ptbxl finetuning_linear 2
+eval ecg_fm harm6_ptbxl harm6_code15 finetuning_linear 2
+eval ecg_fm harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 2
+eval ecg_fm harm6_ptbxl harm6_code_testall finetuning_linear 2

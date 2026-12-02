@@ -145,10 +145,23 @@ def patch_s4(code_dir: Path):
         print("patched:", p)
 
 
+def patch_py39(code_dir: Path):
+    """`int | float` in the BaseConfig dataclass (PEP 604) is evaluated when the class body runs, which fails under the
+    Python 3.9 of the ECG-FM environment. typing.Union is equivalent and works in both environments."""
+    rel = "clinical_ts/template_modules.py"
+    s = pristine(code_dir, rel)
+    n = s.count("int | float")
+    assert n > 0, "template_modules.py: PEP 604 anchor not found"
+    s = "from typing import Union as _Union  # >>> Python 3.9 compatibility (src/patch_upstream.py)\n" + s.replace("int | float", "_Union[int, float]")
+    atomic_write(code_dir / rel, s)
+    print(f"patched: {code_dir / rel} ({n} unions)")
+
+
 def main(path):
     p = Path(path)
     patch_s4(p.parent)
     patch_base(p.parent)
+    patch_py39(p.parent)
     s = pristine(p.parent, p.name)  # pristine upstream
     assert INIT_OLD in s and SETUP_OLD in s, "upstream file changed; patch anchors not found"
     s = HEAD + s

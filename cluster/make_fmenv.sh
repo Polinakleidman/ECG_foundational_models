@@ -31,6 +31,12 @@ sed -n '/- pip:/,$p' $ROOT/ecg-fm-benchmarking/ecg_fm_env.yaml | sed -n 's/^ *- 
   | grep -v -E "^(fairseq-signals|torch|torchvision|triton|nvidia-[^=]*)==" > $REQ
 echo "=== torch 2.8.0 (cu126)"; $PY -m pip install -q torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu126
 echo "=== $(wc -l < $REQ) pinned packages (--no-deps)"; $PY -m pip install -q --no-deps -r $REQ
+# Modules the benchmark code imports on `import main_lite` that the ECG-FM yaml does not carry (all present in ~/myenv):
+# the fastai v1 API (fastai.core, used by ecgfm_ked.py; the yaml pins fastai 2.7.19), biosppy and its dependencies, torchaudio.
+echo "=== extras for the benchmark code"
+$PY -m pip install -q --no-deps fastai==1.0.61 biosppy peakutils PyWavelets bidict shortuuid opencv-python-headless \
+  beautifulsoup4 soupsieve bottleneck numexpr nvidia-ml-py3 mock
+$PY -m pip install -q --no-deps torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cu126
 echo "=== fairseq-signals @ 571a124"
 $PY -m pip install -q --no-deps "git+https://github.com/Jwoo5/fairseq-signals.git@571a124" || echo "FAIRSEQ_SIGNALS_INSTALL_FAILED"
 # df_memmap.pkl files written under Python 3.13 reference pathlib._local (same shim as in ~/myenv)

@@ -16,22 +16,32 @@ print("wrapper encoder tensors", len(msd), "params", sum(v.numel() for v in msd.
 
 ck = torch.load(CK, map_location="cpu", weights_only=False)
 sd = ck["model"]
-same = diff = absent = 0
-bad = []
+# checkpoint keys are those of the pretraining model; in the fine-tuning model they sit under "encoder."
+# the positional conv uses weight norm: old-style weight_g / weight_v vs parametrizations.weight.original0 / original1
+def target(k):
+    for cand in ("encoder." + k,
+                 "encoder." + k.replace("weight_g", "parametrizations.weight.original0").replace("weight_v", "parametrizations.weight.original1"),
+                 k):
+        if cand in msd:
+            return cand
+    return None
+
+same, diff, absent, used = [], [], [], set()
 for k, v in sd.items():
-    cand = [kk for kk in msd if kk == k or kk.endswith("." + k)]
-    if not cand:
-        absent += 1
-        continue
-    w = msd[cand[0]]
-    if w.shape == v.shape and torch.equal(w.cpu(), v.cpu()):
-        same += 1
+    t = target(k)
+    if t is None:
+        absent.append(k)
+    elif msd[t].shape == v.shape and torch.equal(msd[t].cpu(), v.cpu()):
+        same.append(k); used.add(t)
     else:
-        diff += 1
-        bad.append(k)
-print(f"checkpoint tensors {len(sd)}: identical in model {same}, different {diff}, not in model {absent}")
-print("different:", bad[:10])
-print("not in model (first 10):", [k for k in sd if not any(kk == k or kk.endswith('.' + k) for kk in msd)][:10])
+        diff.append((k, t, tuple(v.shape), tuple(msd[t].shape))); used.add(t)
+print(f"checkpoint tensors {len(sd)}: identical in model {len(same)}, different {len(diff)}, not in model {len(absent)}")
+print("different:", diff)
+print("checkpoint-only (pretraining heads expected):", absent)
+print("model tensors without a checkpoint counterpart:", [k for k in msd if k not in used])
+print("conv_pos keys in model:", [k for k in msd if "conv_pos" in k])
+ok = not diff and all(any(x in k for x in ("mask_emb", "quantizer", "project_q", "final_proj")) for k in absent) and not [k for k in msd if k not in used]
+print("WEIGHTS_OK" if ok else "WEIGHTS_MISMATCH")
 
 m.eval()
 with torch.no_grad():

@@ -4,7 +4,7 @@
 PY=/home/polina.kleidman/fmenv/bin/python
 export PIP_CACHE_DIR=/home/polina.kleidman/tools/pipcache PYTHONPATH=/home/polina.kleidman/ecg-fm-ood/src
 cd /home/polina.kleidman/ecg-fm-ood/ecg-fm-benchmarking/code
-declare -A PKG=( [sklearn]=scikit-learn [yaml]=pyyaml [cv2]=opencv-python-headless [PIL]=pillow [skimage]=scikit-image [torchmetrics]=torchmetrics==1.8.2 )
+declare -A PKG=( [sklearn]=scikit-learn [yaml]=pyyaml [cv2]=opencv-python-headless [PIL]=pillow [skimage]=scikit-image [pywt]=PyWavelets [bs4]=beautifulsoup4 [pynvml]=nvidia-ml-py3 [torchmetrics]=torchmetrics==1.8.2 )
 # upstream fm_ecg.py imports ecgfm_ked.py, which needs the fastai v1 API (fastai.core); the yaml pins fastai 2.7.19
 $PY -c "import fastai.core" 2>/dev/null || $PY -m pip install -q --no-deps fastai==1.0.61
 for i in $(seq 1 20); do
