@@ -35,6 +35,7 @@ DATASET=${EVAL_DS%%@*}
 eval "$(sed -n '/^case \$DATASET in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
 eval "$(sed -n '/^case \$MODEL in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
 source /home/polina.kleidman/myenv/bin/activate  # python 3.12 venv in home (NFS); the Lustre micromamba env hangs since the OST failure
+[ "$MODEL" = ecg_fm ] && { deactivate; export PATH=/home/polina.kleidman/fmenv/bin:$PATH; echo "env: fmenv ($(python -V 2>&1))"; }  # ECG-FM needs fairseq-signals (Python 3.9 env, cluster/make_fmenv.sh)
 module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda-12.0}; export PYKEOPS_BUILD_DIR=/home/polina.kleidman/pykeops_build; export S4_CAUCHY=naive
 cd $ROOT/ecg-fm-benchmarking/code
 echo "host: $(hostname)"

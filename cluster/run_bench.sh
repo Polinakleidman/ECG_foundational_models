@@ -29,6 +29,7 @@ BASE_DIR=$ROOT/ecg-fm-benchmarking
 CHECKPOINTS_DIR=$ROOT/checkpoints
 DATASET_DIR=$ROOT/data/proc
 source /home/polina.kleidman/myenv/bin/activate  # python 3.12 venv in home (NFS); the Lustre micromamba env hangs since the OST failure
+[ "$MODEL" = ecg_fm ] && { deactivate; export PATH=/home/polina.kleidman/fmenv/bin:$PATH; echo "env: fmenv ($(python -V 2>&1))"; }  # ECG-FM needs fairseq-signals (Python 3.9 env, cluster/make_fmenv.sh)
 export PYTHONHASHSEED=$SEED
 # CUDA toolkit for pykeops (S4 cauchy kernel) runtime compilation
 module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda/12.0}; export PYKEOPS_BUILD_DIR=/home/polina.kleidman/pykeops_build; export S4_CAUCHY=naive; mkdir -p $PYKEOPS_BUILD_DIR
@@ -77,6 +78,7 @@ case $MODEL in
   s4)                  M="--architecture s4 --input-size 2.5 --fs-model 100 --input-channels 12 --s4-n 8 --s4-h 512 --s4-layers 4 --precision 32";;
   net1d)               M="--architecture net1d --input-size 2.5 --fs-model 500 --input-channels 12";;
   cpc)                 M="--architecture cpc --input-size 2.5 --fs-model 240 --input-channels 12 --precision 32 --pretrained $CHECKPOINTS_DIR/cpc/config_last_11597276_ckpt.yaml";;
+  ecg_fm)              M="--architecture ecg_fm --input-size 5 --fs-model 500 --input-channels 12 --pretrained $CHECKPOINTS_DIR/ecg_fm/mimic_iv_ecg_physionet_pretrained.pt";;
   hubert_ecg_base)     M="--architecture hubert_ecg --input-size 5 --fs-model 100 --input-channels 12 --pretrained $CHECKPOINTS_DIR/hubert_ecg/hubert_ecg_base.safetensors";;
   *) echo "unknown model $MODEL"; exit 1;;
 esac

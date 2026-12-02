@@ -3,7 +3,7 @@ extra tasks registered in src/tasks.py (harm6_<ds>, chagas_*, acs_chongqing).
 
 Adds two branches and leaves everything else untouched, so all upstream datasets behave exactly as in the paper.
 Run: python src/patch_upstream.py /l/users/polina.kleidman/ecg-fm-ood/ecg-fm-benchmarking/code/main_lite_ecg.py
-Re-running replaces an older version of the patch (the file is restored from git first).
+Re-running replaces an older version of the patch (built from the git HEAD content, written atomically).
 """
 import subprocess
 import sys
@@ -101,13 +101,37 @@ TFM_NEW = ('            if __import__("os").environ.get("INPUT_TFM", ""):  # >>>
            + TFM_OLD)
 
 
+# ECG-FM (2026-12-02): upstream has no `ecg_fm` architecture branch (its wrapper is commented out). The branch imports
+# src/ecg_fm_wrapper.py lazily, so fairseq-signals is only needed in the ECG-FM environment (~/fmenv).
+FM_OLD = ('        elif(hparams.architecture=="st_mem"):\n'
+          '            self.model = StMemWrapper(')
+FM_NEW = ('        elif(hparams.architecture=="ecg_fm"):  # >>> ECG-FM branch (src/ecg_fm_wrapper.py)\n'
+          '            from ecg_fm_wrapper import ECG_FM_Wrapper\n'
+          '            self.model = ECG_FM_Wrapper(num_classes=num_classes, num_output_tokens=input_size_model,\n'
+          '                                        pretrained_path=hparams.pretrained, eval_mode=hparams.eval_mode, lr=self.lr,\n'
+          '                                        discriminative_lr_factor=hparams.discriminative_lr_factor)\n'
+          + FM_OLD)
+
+
+def pristine(code_dir: Path, rel: str) -> str:
+    """Upstream content of a tracked file (git HEAD), without touching the working tree."""
+    top = subprocess.run(["git", "-C", str(code_dir), "rev-parse", "--show-prefix"], check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(["git", "-C", str(code_dir), "show", f"HEAD:{top}{rel}"], check=True, capture_output=True, text=True).stdout
+
+
+def atomic_write(p: Path, s: str):
+    """Replace the file in one rename, so a job that starts while we patch never sees a pristine or half-written file."""
+    tmp = p.with_name(p.name + ".patching")
+    tmp.write_text(s)
+    tmp.replace(p)
+
+
 def patch_base(code_dir: Path):
     p = code_dir / "main_lite_base.py"
-    subprocess.run(["git", "-C", str(code_dir), "checkout", "--", "main_lite_base.py"], check=True)
-    s = p.read_text()
+    s = pristine(code_dir, "main_lite_base.py")
     assert BASE_OLD in s, "main_lite_base anchor not found"
     assert TFM_OLD in s, "main_lite_base transform anchor not found"
-    p.write_text(s.replace(BASE_OLD, BASE_NEW, 1).replace(TFM_OLD, TFM_NEW, 1))
+    atomic_write(p, s.replace(BASE_OLD, BASE_NEW, 1).replace(TFM_OLD, TFM_NEW, 1))
     print("patched:", p)
 
 
@@ -115,10 +139,9 @@ def patch_s4(code_dir: Path):
     # two copies of the S4 module: models/s42.py (S4 baseline) and ts/s4_modules/s42.py (ECG-CPC predictor)
     for rel in ("clinical_ts/models/s42.py", "clinical_ts/ts/s4_modules/s42.py"):
         p = code_dir / rel
-        subprocess.run(["git", "-C", str(code_dir), "checkout", "--", rel], check=True)
-        s = p.read_text()
+        s = pristine(code_dir, rel)
         assert S4_OLD in s, f"{rel}: anchor not found"
-        p.write_text(s.replace(S4_OLD, S4_NEW, 1))
+        atomic_write(p, s.replace(S4_OLD, S4_NEW, 1))
         print("patched:", p)
 
 
@@ -126,8 +149,7 @@ def main(path):
     p = Path(path)
     patch_s4(p.parent)
     patch_base(p.parent)
-    subprocess.run(["git", "-C", str(p.parent), "checkout", "--", p.name], check=True)  # restore pristine upstream
-    s = p.read_text()
+    s = pristine(p.parent, p.name)  # pristine upstream
     assert INIT_OLD in s and SETUP_OLD in s, "upstream file changed; patch anchors not found"
     s = HEAD + s
     s = s.replace(INIT_OLD, INIT_NEW, 1).replace(SETUP_OLD, SETUP_NEW, 1)
@@ -135,7 +157,9 @@ def main(path):
     s = s.replace(CPSC_OLD, CPSC_NEW, 1)
     assert NINGBO_OLD in s, "ningbo anchor not found"
     s = s.replace(NINGBO_OLD, NINGBO_NEW, 1)
-    p.write_text(s)
+    assert FM_OLD in s, "ecg_fm anchor not found"
+    s = s.replace(FM_OLD, FM_NEW, 1)
+    atomic_write(p, s)
     print("patched:", p)
 
 
