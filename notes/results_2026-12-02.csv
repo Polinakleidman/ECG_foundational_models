@@ -346,6 +346,9 @@ xdomain,finetuning_linear,net1d,harm6_ptbxl,harm6_code_testall,0,100,826,0.9335,
 xdomain,finetuning_linear,s4,harm6_ptbxl,harm6_code_testall,0,100,826,0.9348,0.6717,1AVB:0.903 RBBB:0.959 LBBB:0.980 SBRAD:0.864 AFIB:0.907 STACH:0.996
 xdomain,finetuning_linear,cpc,harm6_ptbxl,harm6_code_testall@x0.5,0,100,826,0.9571,0.6932,1AVB:0.955 RBBB:0.980 LBBB:0.967 SBRAD:0.858 AFIB:0.987 STACH:0.996
 xdomain,finetuning_linear,ecg_founder,harm6_ptbxl,harm6_code_testall@x0.5,0,100,826,0.9906,0.8627,1AVB:0.974 RBBB:0.986 LBBB:0.997 SBRAD:0.996 AFIB:0.994 STACH:0.997
+xdomain,finetuning_linear,ecg_jepa_multiblock,harm6_ptbxl,harm6_code_testall@x0.5,0,100,287,0.998,0.9449,1AVB:0.995 RBBB:0.997 LBBB:0.999 SBRAD:0.999 AFIB:0.999 STACH:1.000
+xdomain,finetuning_linear,net1d,harm6_ptbxl,harm6_code_testall@x0.5,0,100,826,0.9694,0.6844,1AVB:0.931 RBBB:0.980 LBBB:0.967 SBRAD:0.992 AFIB:0.972 STACH:0.974
+xdomain,finetuning_linear,s4,harm6_ptbxl,harm6_code_testall@x0.5,0,100,826,0.9482,0.7267,1AVB:0.943 RBBB:0.974 LBBB:0.990 SBRAD:0.878 AFIB:0.909 STACH:0.996
 xdomain,finetuning_linear,cpc,harm6_ptbxl,harm6_cpsc2018,0,100,686,0.9401,0.8185,1AVB:0.967 RBBB:0.878 LBBB:0.924 AFIB:0.991
 xdomain,finetuning_linear,cpc,harm6_ptbxl,harm6_cpsc2018,1,100,686,0.9438,0.8294,1AVB:0.967 RBBB:0.878 LBBB:0.939 AFIB:0.992
 xdomain,finetuning_linear,cpc,harm6_ptbxl,harm6_cpsc2018,2,100,686,0.9361,0.8039,1AVB:0.961 RBBB:0.875 LBBB:0.917 AFIB:0.991
@@ -481,6 +484,11 @@ xdomain,finetuning_linear,ecg_founder,harm6_sph,harm6_code15,0,100,1361,0.9437,0
 xdomain,finetuning_linear,ecg_jepa_multiblock,harm6_sph,harm6_code15,0,100,1361,0.9636,0.5618,1AVB:0.948 RBBB:0.983 LBBB:0.959 SBRAD:0.946 AFIB:0.980 STACH:0.965
 xdomain,finetuning_linear,net1d,harm6_sph,harm6_code15,0,100,1361,0.656,0.0258,1AVB:0.606 RBBB:0.675 LBBB:0.744 SBRAD:0.665 AFIB:0.577 STACH:0.669
 xdomain,finetuning_linear,s4,harm6_sph,harm6_code15,0,100,1361,0.6263,0.0402,1AVB:0.567 RBBB:0.705 LBBB:0.688 SBRAD:0.516 AFIB:0.548 STACH:0.734
+xdomain,finetuning_linear,cpc,harm6_sph,harm6_code15@center+x0.5,0,100,1361,0.9785,0.6215,1AVB:0.973 RBBB:0.987 LBBB:0.979 SBRAD:0.960 AFIB:0.991 STACH:0.981
+xdomain,finetuning_linear,ecg_founder,harm6_sph,harm6_code15@center+x0.5,0,100,1361,0.9822,0.6476,1AVB:0.980 RBBB:0.989 LBBB:0.987 SBRAD:0.955 AFIB:0.995 STACH:0.988
+xdomain,finetuning_linear,ecg_jepa_multiblock,harm6_sph,harm6_code15@center+x0.5,0,100,1361,0.9689,0.5774,1AVB:0.962 RBBB:0.980 LBBB:0.978 SBRAD:0.953 AFIB:0.976 STACH:0.965
+xdomain,finetuning_linear,net1d,harm6_sph,harm6_code15@center+x0.5,0,100,1361,0.9725,0.544,1AVB:0.971 RBBB:0.978 LBBB:0.978 SBRAD:0.940 AFIB:0.976 STACH:0.991
+xdomain,finetuning_linear,s4,harm6_sph,harm6_code15@center+x0.5,0,100,1361,0.9729,0.6242,1AVB:0.973 RBBB:0.985 LBBB:0.989 SBRAD:0.952 AFIB:0.967 STACH:0.972
 xdomain,finetuning_linear,cpc,harm6_sph,harm6_code_testall,0,100,826,0.9276,0.5973,1AVB:0.899 RBBB:0.858 LBBB:0.943 SBRAD:0.952 AFIB:0.934 STACH:0.980
 xdomain,finetuning_linear,ecg_founder,harm6_sph,harm6_code_testall,0,100,826,0.9896,0.78,1AVB:0.976 RBBB:0.990 LBBB:0.994 SBRAD:0.984 AFIB:0.996 STACH:0.996
 xdomain,finetuning_linear,ecg_jepa_multiblock,harm6_sph,harm6_code_testall,0,100,287,0.9972,0.9369,1AVB:1.000 RBBB:0.997 LBBB:1.000 SBRAD:0.986 AFIB:1.000 STACH:1.000
