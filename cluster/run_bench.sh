@@ -59,7 +59,7 @@ case $DATASET in
   ptbxl_all)   D="--data $DATASET_DIR/ptb-xl/records500 --fs-data 500 --finetune-dataset ptbxl_all";;
   harm6_ptbxl|chagas_ptbxl) D="--data $DATASET_DIR/ptb-xl/records500 --fs-data 500 --finetune-dataset $DATASET";;
   harm6_code15|harm6_code15all|chagas_code15|chagas_code15_7s) D="--data $DATASET_DIR/code15 --fs-data 400 --finetune-dataset $DATASET";;
-  harm6_code_test) D="--data $DATASET_DIR/code_test --fs-data 400 --finetune-dataset $DATASET";;
+  harm6_code_test|harm6_code_testall) D="--data $DATASET_DIR/code_test --fs-data 400 --finetune-dataset $DATASET";;
   harm6_chapman|harm6_sph|harm6_cpsc2018|harm6_cpsc_extra|harm6_georgia|harm6_ningbo)
                D="--data $DATASET_DIR/${DATASET#harm6_} --fs-data 500 --finetune-dataset $DATASET";;
   chagas_samitrop) D="--data $DATASET_DIR/samitrop --fs-data 400 --finetune-dataset $DATASET";;

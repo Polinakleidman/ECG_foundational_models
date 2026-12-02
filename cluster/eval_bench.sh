@@ -23,7 +23,15 @@ RUN=$ROOT/outputs/xdomain/$EVAL_MODE/${MODEL}_${TRAIN_DS}__${EVAL_DS}_s${SEED}${
 mkdir -p $RUN/outputs $RUN/predictions
 echo "xeval: $MODEL trained on $TRAIN_DS -> eval on $EVAL_DS ($EVAL_MODE, seed $SEED); ckpt=$CKPT -> $RUN"
 # reuse run_bench.sh's dataset/model argument tables by sourcing its case blocks
-DATASET=$EVAL_DS; DATASET_DIR=$ROOT/data/proc; CHECKPOINTS_DIR=$ROOT/checkpoints
+DATASET_DIR=$ROOT/data/proc; CHECKPOINTS_DIR=$ROOT/checkpoints
+# EVAL_DS may carry "@<spec>": an evaluation-time input transform (src/input_tfm.py), e.g. harm6_code15@match.
+# The transform needs the statistics of the training dataset -> INPUT_TFM_SRC = its preprocessed folder.
+if [[ "$EVAL_DS" == *@* ]]; then
+  DATASET=$TRAIN_DS; eval "$(sed -n '/^case \$DATASET in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
+  export INPUT_TFM=${EVAL_DS#*@}; export INPUT_TFM_SRC=$(echo "$D" | sed -E 's/.*--data ([^ ]+).*/\1/')
+  echo "input transform: $INPUT_TFM (source stats: $INPUT_TFM_SRC)"
+fi
+DATASET=${EVAL_DS%%@*}
 eval "$(sed -n '/^case \$DATASET in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
 eval "$(sed -n '/^case \$MODEL in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
 source /home/polina.kleidman/myenv/bin/activate  # python 3.12 venv in home (NFS); the Lustre micromamba env hangs since the OST failure

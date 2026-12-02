@@ -88,12 +88,26 @@ BASE_NEW = ('            df_test = df_mapped[df_mapped.strat_fold==max_fold_id]\
             '            dataset_config_train = TimeSeriesDatasetConfig(')
 
 
+# Input-alignment ablation (2026-12-02): env INPUT_TFM adds src/input_tfm.InputTfm to the transform list of the loaded
+# dataset (after Resample, before the model transforms). `mean`/`std` are the statistics of that dataset; the source
+# statistics come from INPUT_TFM_SRC. Unset -> the pipeline is byte-identical to upstream.
+TFM_OLD = ('            if self.hparams.normalize:\n'
+           '                tfms_lst.append(Normalize(self.ds_mean, self.ds_std))\n'
+           "            if hasattr(self.model, 'get_model_transforms'):")
+TFM_NEW = ('            if __import__("os").environ.get("INPUT_TFM", ""):  # >>> input-alignment ablation (src/input_tfm.py)\n'
+           '                import input_tfm as _itf\n'
+           '                _env = __import__("os").environ\n'
+           '                tfms_lst.append(_itf.InputTfm(_env["INPUT_TFM"], mean, std, _env.get("INPUT_TFM_SRC")))\n'
+           + TFM_OLD)
+
+
 def patch_base(code_dir: Path):
     p = code_dir / "main_lite_base.py"
     subprocess.run(["git", "-C", str(code_dir), "checkout", "--", "main_lite_base.py"], check=True)
     s = p.read_text()
     assert BASE_OLD in s, "main_lite_base anchor not found"
-    p.write_text(s.replace(BASE_OLD, BASE_NEW, 1))
+    assert TFM_OLD in s, "main_lite_base transform anchor not found"
+    p.write_text(s.replace(BASE_OLD, BASE_NEW, 1).replace(TFM_OLD, TFM_NEW, 1))
     print("patched:", p)
 
 

@@ -144,7 +144,7 @@ def infer_proc(run_dir: Path):
     m = RUN_RE.match(run_dir.name)
     if not m:
         return None, None
-    ev = m.group(3) or m.group(2)
+    ev = (m.group(3) or m.group(2)).split("@")[0]  # "@<spec>" = evaluation-time input transform (src/input_tfm.py), same data
     base = re.sub(r"^(harm6_|chagas_|acs_)", "", ev)
     base = "ptbxl" if base.startswith("ptbxl") else {"code15_diag": "code15"}.get(base, base)
     base = base[:-3] if base.endswith("_7s") else base  # chagas_code15_7s -> code15
