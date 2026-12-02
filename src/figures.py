@@ -184,7 +184,52 @@ def main(csv, out):
     paper_table4(out)
     if "ratio" in df and (df["ratio"].astype(float) < 100).any():
         label_efficiency(df, out)
+    alignment(df, out)
     print("figures written to", out)
+
+
+def alignment(df, out):
+    """PTB-XL-trained models on the CODE-15% 10 s fold under evaluation-time input alignment (src/input_tfm.py):
+    raw input -> amplitude x 0.5 -> offset removed + amplitude x 0.5. Line = mean over seeds, faint dots = single runs,
+    grey band = range of the same models trained on CODE-15% itself (in distribution)."""
+    rat = df["ratio"].astype(float)
+    f = df[(df["mode"] == "finetuning_linear") & (rat == 100) & (df.train == "harm6_ptbxl")]
+    conds = [("harm6_code15", "raw input\n(benchmark protocol)"), ("harm6_code15@x0.5", "amplitude × 0.5"),
+             ("harm6_code15@center+x0.5", "offset removed,\namplitude × 0.5")]
+    if f[f["eval"] == conds[-1][0]].empty:
+        return
+    ind = df[(df["mode"] == "finetuning_linear") & (rat == 100) & (df.train == "harm6_code15") & (df["eval"] == "harm6_code15")]
+    models = [m for m in ORDER + ["ecg_fm"] if (f[f["eval"] == conds[-1][0]].model == m).any()]
+    fig, ax = plt.subplots(figsize=(8.2, 4.8))
+    if len(ind):
+        lo, hi = ind.macro_auroc.min(), ind.macro_auroc.max()
+        ax.axhspan(lo, hi, color="#e8e7e2", lw=0, zorder=1)
+        ax.text(0.12, hi + 0.004, f"grey band: the same models trained on CODE-15% itself ({lo:.2f}–{hi:.2f})", fontsize=8.5, color="#52514e", va="bottom")
+    left = []
+    for m in models:
+        ys = []
+        for j, (ev, _) in enumerate(conds):
+            v = f[(f.model == m) & (f["eval"] == ev)].macro_auroc
+            if len(v) > 1:
+                ax.scatter([j] * len(v), v, s=16, color=C[m], alpha=0.35, linewidths=0, zorder=2)
+            ys.append(v.mean() if len(v) else np.nan)
+        ax.plot(range(len(conds)), ys, color=C[m], lw=2, marker="o", ms=8, mec="#fcfcfb", mew=1.5, label=NAME[m], zorder=3)
+        left.append((ys[0], NAME[m]))
+    # direct labels at the raw-input end, where the models are apart (nudged so that they never overlap)
+    y_prev = -1.0
+    for y, name in sorted(left):
+        yl = max(y, y_prev + 0.022); y_prev = yl
+        ax.text(-0.09, yl, f"{name}  {y:.2f}", ha="right", va="center", fontsize=9, color="#0b0b0b")
+    last = [f[(f.model == m) & (f["eval"] == conds[-1][0])].macro_auroc.mean() for m in models]
+    ax.text(len(conds) - 1 + 0.09, (min(last) + max(last)) / 2, f"all {len(models)} models\n{min(last):.2f}–{max(last):.2f}", ha="left", va="center", fontsize=9, color="#0b0b0b")
+    ax.set_xticks(range(len(conds))); ax.set_xticklabels([c[1] for c in conds])
+    ax.set_xlim(-0.75, len(conds) - 1 + 0.6); ax.set_ylim(0.65, 1.005); ax.set_ylabel("macro-AUROC, CODE-15% 10 s test fold")
+    ax.set_title("Trained on PTB-XL, evaluated on CODE-15%: the gap is the input format\n"
+                 "(weights unchanged, only the test records are transformed; line = mean over runs, dots = single runs)",
+                 loc="left", fontsize=10)
+    legend_below(ax, len(models))
+    fig.tight_layout(); fig.savefig(out / "input_alignment.png", dpi=160); plt.close(fig)
+    print("figure written:", out / "input_alignment.png")
 
 
 def label_efficiency(df, out):

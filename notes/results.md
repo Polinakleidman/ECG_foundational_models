@@ -1,6 +1,6 @@
 # Results log
 
-Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-11-18.csv` (482 runs, produced by `src/collect.py` on the home copy; earlier snapshots `results_2026-11-04.csv` and `results_2026-11-08.csv` are kept).
+Metric: test macro-AUROC, aggregated over 2.5 s windows (paper's "agg"), single seed (0) unless stated. Paper = Table 4 (finetuning) of Al-Masud et al. 2025/ICLR 2026. Snapshot CSV: `notes/results_2026-12-02.csv` (513 runs; the last complete one is `results_2026-11-18.csv`, 482 runs; produced by `src/collect.py` on the home copy; earlier snapshots `results_2026-11-04.csv` and `results_2026-11-08.csv` are kept).
 
 ## Reproduction (in-distribution, finetuning_linear)
 
@@ -118,6 +118,76 @@ In distribution the new sources are the easiest datasets of the benchmark: SPH 0
 - Country effect on the Chinese targets: from SPH or Chapman, CPSC2018 (0.95–0.97) and Ningbo (0.985–0.994) are 0.01–0.02 above the PTB-XL-sourced numbers for every model, and CPSC-Extra is unchanged. Small, consistent, and the opposite direction of the CODE-15% drop.
 - Sex gap under the new sources (female − male, CODE-15% target, `notes/analysis_2026-11-18.csv`): Chapman-sourced Net-1D +0.09, ECGFounder +0.04, ECG-JEPA +0.03, ECG-CPC +0.02, S4 +0.02; SPH-sourced ECG-CPC −0.09, S4 −0.04, Net-1D 0.00, ECGFounder +0.03, ECG-JEPA +0.03. The gap changes sign with the source for the from-scratch models, so it is not a fixed property of the CODE-15% test set either; the foundation models keep a small positive gap from every source.
 - One run per SPH/Chapman cell; the PTB-XL → CODE-15% repetitions moved ≤ 0.03 (ECG-CPC) to 0.08 (S4), so only differences ≥ 0.05 in the CODE-15% column should be read. The qualitative picture (FMs ≥ 0.92, from-scratch ≤ 0.87 on CODE-15% from any non-Brazilian source) is far outside that.
+
+## What the CODE-15% shift is made of: device signature, CODE-test, input alignment (2026-12-02, seed 0; repeats queued)
+
+Three checks of the one result that carried the cross-domain story so far (PTB-XL → CODE-15%: from-scratch models 0.70–0.83, ECG-CPC 0.88, ECGFounder 0.92, ECG-JEPA 0.98). Snapshot `notes/results_2026-12-02.csv` (513 runs).
+
+### 1. Signal statistics per dataset
+
+`src/signal_stats.py`: up to 1500 records of each test fold, medians over records, amplitudes in mV exactly as the upstream preprocessing stores them and as the models receive them (`--normalize False`). Baseline offset = |mean| per lead, averaged over leads; QRS peak-to-peak = 0.5–99.5 percentile range of lead II after a 0.5 Hz high-pass. Full table: `outputs/signal_stats_2026-12-02.csv`.
+
+| Dataset | n | Length (s) | Baseline offset (mV) | Std, raw | Std, high-passed | QRS peak-to-peak, lead II (mV) | Power above 40 Hz |
+|---|---|---|---|---|---|---|---|
+| PTB-XL (Germany) | 1500 | 10.0 | 0.003 | 0.174 | 0.157 | 0.88 | 1.10 % |
+| CODE-15% (10 s) (Brazil, TNMG) | 1361 | 10.2 | **0.991** | 0.474 | 0.295 | **1.74** | 0.06 % |
+| CODE-15% (7 s) (Brazil, TNMG) | 1500 | 7.3 | **0.005** | 0.313 | 0.307 | **1.87** | 0.47 % |
+| CODE-test (Brazil, TNMG) | 827 | 7.3 | **0.005** | 0.314 | 0.284 | **1.73** | 0.33 % |
+| SaMi-Trop (Brazil, TNMG) | 1500 | 10.2 | **0.521** | 0.370 | 0.253 | **1.51** | 0.40 % |
+| SPH (China) | 1500 | 10.0 | 0.001 | 0.152 | 0.154 | 0.89 | 0.54 % |
+| Chapman (China) | 1064 | 10.0 | 0.007 | 0.189 | 0.179 | 0.96 | 2.18 % |
+| Georgia (USA) | 1042 | 10.0 | 0.007 | 0.159 | 0.149 | 0.92 | 1.31 % |
+| CPSC2018 (China) | 686 | 12.0 | 0.000 | 0.176 | 0.175 | 0.91 | 0.84 % |
+| CPSC-Extra (China) | 346 | 12.0 | 0.000 | 0.174 | 0.171 | 0.84 | 0.75 % |
+| Ningbo (China) | 1500 | 10.0 | 0.006 | 0.177 | 0.169 | 0.96 | 2.16 % |
+| Chongqing (China) | 946 | 10.0 | 0.000 | 0.159 | 0.159 | 0.81 | 0.06 % |
+
+- Nine datasets from Germany, China and the USA, recorded on different devices, agree with each other: QRS amplitude 0.81–0.96 mV in lead II, baseline offset ≤ 0.007 mV. Country and device are not visible at this level.
+- Every dataset from the Brazilian TNMG network has **about twice the amplitude** (1.5–1.9 mV). A population does not have twice the QRS voltage; this is a gain convention of the export.
+- The 10 s CODE-15% records additionally carry a **DC offset of about 1 mV** (99.2 % of all 131,954 ten-second records exceed 0.5 mV in at least one lead; 9.2 % of the 213,155 seven-second records do) and are low-passed (0.06 % of the power above 40 Hz, against 0.3–2 % in the other datasets; only Chongqing is filtered as hard). SaMi-Trop sits in between on the offset (0.52 mV).
+- The upstream protocol keeps only records ≥ 4000 samples, so the benchmark's CODE-15% test fold (n = 1361) consists entirely of the offset-carrying 10 s records. The earlier all-lengths ablation (Net-1D 0.896 on all records vs 0.699 on the 10 s fold) was this effect.
+- Link to the Chagas shortcuts: the per-lead offset alone separates 10 s from 7 s CODE-15% records with AUROC 0.96, predicts the self-reported Chagas label with 0.69 (record length itself: 0.67) and separates SaMi-Trop from 10 s CODE-15% negatives with 0.71. The "recording format" the Chagas models latched onto is, to a large part, this offset; it does not explain the whole cohort shortcut (logistic regression on the 24 per-lead mean/std features: 0.67 on the test fold).
+
+### 2. CODE-test: the same network with cardiologist labels
+
+CODE-test (Ribeiro et al. 2020): 827 TNMG tracings annotated by consensus of cardiologists, the six harm6 labels, evaluation only (`harm6_code_testall`; positives 1AVB 28, RBBB 34, LBBB 30, SBRAD 16, AFIB 13, STACH 37). One record has 2.05 s of signal and is dropped by the 2.5 s crop (n = 826). 537 records are 7 s and 287 are 10 s; double amplitude like all TNMG data, but no DC offset (0.005 mV). Macro-AUROC, one run per cell.
+
+| Source → target | S4 | Net-1D | ECG-CPC | ECGFounder | ECG-JEPA† |
+|---|---|---|---|---|---|
+| PTB-XL → CODE-test | 0.935 | 0.934 | 0.949 | 0.978 | 0.998 |
+| SPH → CODE-test | 0.908 | 0.918 | 0.928 | 0.990 | 0.997 |
+| Chapman → CODE-test | 0.925 | 0.914 | 0.958 | 0.981 | 0.995 |
+| CODE-15% → CODE-test | 0.982 | 0.991 | 0.994 | 0.994 | 0.997 |
+| *PTB-XL → CODE-15% 10 s fold (3 seeds)* | *0.829* | *0.699* | *0.883* | *0.916* | *0.982* |
+| *SPH → CODE-15% 10 s fold* | *0.626* | *0.656* | *0.724* | *0.944* | *0.964* |
+| *Chapman → CODE-15% 10 s fold* | *0.802* | *0.789* | *0.867* | *0.931* | *0.975* |
+| *CODE-15% → CODE-15% 10 s fold (in distribution)* | *0.984* | *0.966* | *0.979* | *0.982* | *0.984* |
+
+† ECG-JEPA takes 10 s input, so it is scored on the 287 ten-second records only; CODE-15% was part of its pretraining data.
+
+- Label noise is not what limits the Brazilian numbers. Models trained on the routine CODE-15% labels (taken from the clinical reports) reach 0.98–0.997 against the cardiologist consensus.
+- From the three non-Brazilian sources the from-scratch models and ECG-CPC score 0.91–0.96 on CODE-test, against 0.63–0.88 on the CODE-15% 10 s fold from the same sources. Same hospital network, same population, same label definitions: the difference between the two targets is the recording format (and the label source, which the next table rules out).
+- A gap of 0.04–0.08 to the in-network models remains for S4, Net-1D and ECG-CPC on CODE-test; ECGFounder and ECG-JEPA have none. CODE-test still has the doubled amplitude: with ×0.5 ECG-CPC goes 0.949 → 0.957 and ECGFounder 0.978 → 0.991 (other models queued).
+- 13–37 positives per label: differences below about 0.02 are not interpretable; confidence intervals come with the bootstrap run.
+
+### 3. Input alignment at evaluation time (no retraining)
+
+![Input alignment](../figures/input_alignment.png)
+
+`src/input_tfm.py`, switched on by an `@<spec>` suffix of the evaluation dataset (`eval_bench.sh` → `INPUT_TFM`): the stored weights are evaluated unchanged, only the test records are transformed before cropping. `×0.5` multiplies by the gain factor read off table 1; `center` subtracts each lead's mean over the record. PTB-XL-trained models, CODE-15% 10 s fold (n = 1361), seed 0.
+
+| PTB-XL → CODE-15% (10 s fold) | S4 | Net-1D | ECG-CPC | ECGFounder | ECG-JEPA |
+|---|---|---|---|---|---|
+| raw input (benchmark protocol) | 0.849 | 0.729 | 0.885 | 0.913 | 0.977 |
+| ×0.5 | 0.883 | 0.829 | 0.905 | 0.967 | 0.975 |
+| center + ×0.5 | **0.980** | **0.967** | **0.968** | **0.981** | 0.975 |
+| *trained on CODE-15% (in distribution)* | *0.984* | *0.966* | *0.979* | *0.982* | *0.984* |
+| macro-AUPRC, raw → center + ×0.5 | 0.258 → 0.603 | 0.127 → 0.613 | 0.341 → 0.630 | 0.185 → 0.618 | 0.631 → 0.595 |
+
+- Two constants, subtract the DC level and halve the amplitude, bring every PTB-XL-trained model to the level of a model trained on CODE-15% itself (0.967–0.981 vs 0.966–0.984). The PTB-XL → CODE-15% "distribution shift" of the benchmark protocol is an input-format mismatch. It is not Brazil vs Germany, not label noise (the test labels are the same noisy ones in every row) and not the sampling rate.
+- The ranking under shift was a ranking of tolerance to offset and gain. ECG-JEPA is invariant to both (0.977 / 0.975 / 0.975). ECGFounder needs only the gain (0.913 → 0.967). ECG-CPC and the from-scratch models need the centring: on top of the gain it adds 0.06 (ECG-CPC), 0.10 (S4) and 0.14 (Net-1D). After alignment S4, trained from scratch on 17k PTB-XL records, equals ECGFounder (0.980 vs 0.981), and the five models span 0.014; macro-AUPRC equalises at 0.60–0.63.
+- What this does to the earlier sections. "CODE-15% is the only hard target from any source", "the pretrained encoders are source-invariant", the ECE jump of ECGFounder, the sex gap and the label-efficiency curves under shift were all measured on raw inputs, i.e. on the format mismatch. They stay valid as statements about robustness to a mis-specified input scale and offset, which is a real deployment property (a different export from the same kind of device). They are not evidence that pretraining generalises better across populations: on the open data used here no population shift of that size exists once the inputs are aligned.
+- Still queued: seeds 1–2; the statistics-matching variants (`match`, `zs`, `center` and `gain` alone); controls where alignment must change nothing (PTB-XL and Georgia test folds); SPH and Chapman as sources; CODE-15% all lengths; CODE-test ×0.5 for the remaining models.
 
 ## Unseen task: Chagas disease (trained on CODE-15% self-reported label; SaMi-Trop sensitivity, PTB-XL specificity)
 
