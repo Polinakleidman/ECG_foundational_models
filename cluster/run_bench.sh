@@ -16,6 +16,10 @@
 set -uo pipefail
 MODEL=$1; DATASET=$2; EVAL_MODE=$3; SEED=${4:-0}; shift 4 2>/dev/null || shift $#
 EXTRA="$*"; ORIG_EXTRA="$EXTRA"
+# "DATASET@<spec>" (e.g. chagas_code15@center): train, validate and test with the input transform <spec> (src/input_tfm.py);
+# the run dir keeps the full name, the dataset tables below use the name without the suffix.
+DS_FULL=$DATASET
+if [[ "$DATASET" == *@* ]]; then export INPUT_TFM=${DATASET#*@}; DATASET=${DATASET%%@*}; fi
 # Label efficiency: "--label-ratio N" (percent) is not an upstream flag; it becomes env LABEL_RATIO (read by src/tasks.py,
 # extra tasks only) and a run-dir suffix _rN so that runs at different ratios do not collide.
 TAG=""; export LABEL_RATIO=100
@@ -34,16 +38,16 @@ export PYTHONHASHSEED=$SEED
 # CUDA toolkit for pykeops (S4 cauchy kernel) runtime compilation
 module load nvidia/cuda/12.0 2>/dev/null; export CUDA_PATH=${CUDA_HOME:-/apps/local/nvidia/cuda/12.0}; export PYKEOPS_BUILD_DIR=/home/polina.kleidman/pykeops_build; export S4_CAUCHY=naive; mkdir -p $PYKEOPS_BUILD_DIR
 
-RUN=$ROOT/outputs/$EVAL_MODE/${MODEL}_${DATASET}_s${SEED}${TAG}
+RUN=$ROOT/outputs/$EVAL_MODE/${MODEL}_${DS_FULL}_s${SEED}${TAG}
 mkdir -p $RUN/outputs $RUN/predictions
 # Guard against nodes whose GPU driver is broken (2026-11-06: four jobs died with "No supported gpu backend found!"):
 # remember the node, put the line back into the queue (the runner excludes nodes listed in cluster/bad_nodes.txt), exit.
 echo "host: $(hostname)"
 if ! python -c "import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)" 2>/dev/null; then
   echo "NO_CUDA on $(hostname): re-queueing"; echo "$(hostname)" >> $ROOT/cluster/bad_nodes.txt
-  rm -rf $RUN; echo "$MODEL $DATASET $EVAL_MODE $SEED $ORIG_EXTRA" >> $ROOT/cluster/queue.txt; exit 2
+  rm -rf $RUN; echo "$MODEL $DS_FULL $EVAL_MODE $SEED $ORIG_EXTRA" >> $ROOT/cluster/queue.txt; exit 2
 fi
-echo "run: $MODEL $DATASET $EVAL_MODE seed=$SEED extra=[$ORIG_EXTRA] -> $RUN"
+echo "run: $MODEL $DS_FULL $EVAL_MODE seed=$SEED extra=[$ORIG_EXTRA] -> $RUN"
 
 case $DATASET in
   ptb)         D="--data $DATASET_DIR/ptb --fs-data 1000 --finetune-dataset ptb";;
@@ -68,6 +72,9 @@ case $DATASET in
   acs_chongqing) D="--data $DATASET_DIR/chongqing --fs-data 500 --finetune-dataset $DATASET";;
   *) echo "unknown dataset $DATASET"; exit 1;;
 esac
+if [ -n "${INPUT_TFM:-}" ] && [ -z "${INPUT_TFM_SRC:-}" ]; then  # training with a transform: its own statistics are the reference
+  export INPUT_TFM_SRC=$(echo "$D" | sed -E 's/.*--data ([^ ]+).*/\1/'); echo "input transform (train + eval): $INPUT_TFM"
+fi
 
 case $MODEL in
   ecg_founder)         M="--architecture ecg_founder --input-size 2.5 --fs-model 500 --input-channels 12 --pretrained $CHECKPOINTS_DIR/ecg_founder/12_lead_ECGFounder.pth";;

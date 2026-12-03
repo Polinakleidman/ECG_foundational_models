@@ -26,8 +26,9 @@ def main(model, mode="finetuning_linear", seed="0", train="chagas_code15"):
     p_code, y_code, _ = load_run(src)
     p_code, y_code = p_code[:, 0], y_code[:, 0]
     xd = ROOT / "outputs" / "xdomain" / mode
-    p_sami, _, _ = load_run(xd / f"{model}_{train}__chagas_samitrop_s{seed}")
-    p_ptb, _, _ = load_run(xd / f"{model}_{train}__chagas_ptbxl_s{seed}")
+    sfx = "@" + train.split("@", 1)[1] if "@" in train else ""  # model trained with an input transform -> evaluated with it
+    p_sami, _, _ = load_run(xd / f"{model}_{train}__chagas_samitrop{sfx}_s{seed}")
+    p_ptb, _, _ = load_run(xd / f"{model}_{train}__chagas_ptbxl{sfx}_s{seed}")
     p_sami, p_ptb = p_sami[:, 0], p_ptb[:, 0]
     pooled_p = np.concatenate([p_sami, p_ptb]); pooled_y = np.concatenate([np.ones(len(p_sami)), np.zeros(len(p_ptb))])
     out = {"model": model, "mode": mode, "seed": seed, "train": train,
@@ -46,6 +47,25 @@ def main(model, mode="finetuning_linear", seed="0", train="chagas_code15"):
         sens_c, spec_c = sens_spec(y_code, p_code, thr)
         out[name] = {"threshold": float(thr), "sens_samitrop": sens_s, "spec_ptbxl": spec_p,
                      "sens_code15": sens_c, "spec_code15": spec_c}
+    # recording-format shortcut: does the score separate 7 s from 10 s records among the self-reported negatives?
+    import pandas as pd
+    code = pd.read_pickle(ROOT / "data/proc/code15/df_memmap.pkl"); code = code[code.strat_fold >= 0]
+    lab = pd.read_csv(ROOT / "data/labels/code15_chagas_labels.csv").set_index("exam_id")["chagas"]
+    code = code[code["id_exam"].map(lab).notna()]
+    code = code[code.strat_fold == code.strat_fold.max()]
+    for cut in (1000, 2000, 4000):  # the dataloader drops records shorter than the model's crop
+        L = code.data_length.values[code.data_length.values >= cut]
+        if len(L) == len(y_code):
+            short = (L < 4000)
+            neg = y_code == 0
+            fmt = {"n_7s": int(short.sum()), "n_10s": int((~short).sum())}
+            if 0 < short[neg].sum() < neg.sum():
+                fmt["auroc_is7s_among_negatives"] = float(roc_auc_score(short[neg].astype(float), p_code[neg]))
+            for nm, k in (("7s", short), ("10s", ~short)):
+                if 0 < y_code[k].sum() < k.sum():
+                    fmt[f"auroc_{nm}_only"] = float(roc_auc_score(y_code[k], p_code[k])); fmt[f"pos_{nm}"] = int(y_code[k].sum())
+            out["format"] = fmt
+            break
     out["score_dist"] = {k: {"median": float(np.median(v)), "p90": float(np.quantile(v, .9))}
                          for k, v in [("samitrop", p_sami), ("ptbxl", p_ptb), ("code15_pos", p_code[y_code == 1]), ("code15_neg", p_code[y_code == 0])]}
     (ROOT / "outputs" / f"chagas_{model}_s{seed}{'' if train == 'chagas_code15' else '_' + train[len('chagas_code15'):]}.json").write_text(json.dumps(out, indent=1))

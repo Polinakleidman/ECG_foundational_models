@@ -2,7 +2,7 @@
 Per model: in-distribution test AUROC/AUPRC with bootstrap CI, AUROC within age bins and by sex (age confound check:
 SaMi-Trop patients are older than CODE-15% negatives), sensitivity at 90 % specificity; transfer: specificity on PTB-XL
 (German negatives) at the same threshold, AUROC on the CODE-15% self-reported test fold (all lengths and 10 s only).
-  python src/chagas_strong_eval.py [MODE] -> prints markdown, writes outputs/chagas_strong.csv
+  python src/chagas_strong_eval.py [MODE] [VARIANT] -> prints markdown, writes outputs/chagas_strong<VARIANT>.csv (VARIANT e.g. @center)
 """
 import sys
 from pathlib import Path
@@ -15,15 +15,15 @@ ROOT = Path("/home/polina.kleidman/ecg-fm-ood")
 sys.path.insert(0, str(ROOT / "src"))
 from analysis import load_run, test_metadata, threshold_at_specificity, sens_spec, bootstrap_ci, PROC  # noqa: E402
 
-MODELS = ["ecg_founder", "ecg_jepa_multiblock", "cpc", "s4", "net1d"]
-NAME = {"ecg_founder": "ECGFounder", "ecg_jepa_multiblock": "ECG-JEPA", "cpc": "ECG-CPC", "s4": "S4", "net1d": "Net-1D"}
+MODELS = ["ecg_founder", "ecg_jepa_multiblock", "ecg_fm", "cpc", "s4", "net1d"]
+NAME = {"ecg_founder": "ECGFounder", "ecg_jepa_multiblock": "ECG-JEPA", "ecg_fm": "ECG-FM", "cpc": "ECG-CPC", "s4": "S4", "net1d": "Net-1D"}
 
 
 def auc(y, p):
     return float(roc_auc_score(y, p)) if 0 < y.sum() < len(y) else np.nan
 
 
-def main(mode="finetuning_linear"):
+def main(mode="finetuning_linear", variant=""):  # variant e.g. "@center": models trained and evaluated with that input transform
     meta = test_metadata(ROOT / "data/proc/chagas_strong", "strong")
     dfp = pd.read_pickle(ROOT / "data/proc/chagas_strong/df_memmap.pkl")
     te = dfp[dfp.strat_fold == dfp.strat_fold.max()]
@@ -36,7 +36,7 @@ def main(mode="finetuning_linear"):
     code = code[(code.strat_fold == code.strat_fold.max()) & (code.data_length >= 1000)]
     rows = []
     for m in MODELS:
-        d = ROOT / "outputs" / mode / f"{m}_chagas_strong_s0"
+        d = ROOT / "outputs" / mode / f"{m}_chagas_strong{variant}_s0"
         if not d.exists() or not list(d.glob("predictions/*/agg/*.npz")):
             continue
         p, y, _ = load_run(d); p, y = p[:, 0], y[:, 0]
@@ -52,15 +52,16 @@ def main(mode="finetuning_linear"):
         thr = threshold_at_specificity(y, p, 0.9); r["thr"] = float(thr)
         r["sens_at_spec90"], _ = sens_spec(y, p, thr)
         xd = ROOT / "outputs/xdomain" / mode
-        e = xd / f"{m}_chagas_strong__chagas_ptbxl_s0"
+        e = xd / f"{m}_chagas_strong{variant}__chagas_ptbxl{variant}_s0"
         if list(e.glob("predictions/*/agg/*.npz")):
             pp, _, _ = load_run(e); pp = pp[:, 0]
             r["spec_ptbxl"] = sens_spec(np.zeros(len(pp)), pp, thr)[1]; r["ptbxl_median"] = float(np.median(pp))
-        e = xd / f"{m}_chagas_strong__chagas_code15_s0"
+        e = xd / f"{m}_chagas_strong{variant}__chagas_code15{variant}_s0"
         if list(e.glob("predictions/*/agg/*.npz")):
             pc, yc, _ = load_run(e); pc, yc = pc[:, 0], yc[:, 0]
-            if len(yc) == len(code):
-                L = code.data_length.values
+            cu = code if len(yc) == len(code) else code[code.data_length >= 2000]  # 5 s crops (ECG-FM) drop records below 2000 samples
+            if len(yc) == len(cu):
+                L = cu.data_length.values
                 r["code15_auroc_all"] = auc(yc, pc); r["code15_auroc_10s"] = auc(yc[L >= 4000], pc[L >= 4000]); r["code15_auroc_7s"] = auc(yc[L < 4000], pc[L < 4000])
                 r["code15_n"] = f"{len(yc)} ({int(yc.sum())} pos; 10 s: {int((L >= 4000).sum())}, {int(yc[L >= 4000].sum())} pos)"
                 r["code15_sens_at_thr"], r["code15_spec_at_thr"] = sens_spec(yc, pc, thr)
@@ -68,7 +69,7 @@ def main(mode="finetuning_linear"):
             else:
                 r["code15_auroc_all"] = auc(yc, pc); r["code15_n"] = f"{len(yc)} ({int(yc.sum())} pos; metadata mismatch, no length split)"
         rows.append(r)
-    df = pd.DataFrame(rows); df.to_csv(ROOT / "outputs/chagas_strong.csv", index=False)
+    df = pd.DataFrame(rows); df.to_csv(ROOT / f"outputs/chagas_strong{variant}.csv", index=False)
     g = lambda r, k, f="{:.3f}": (f.format(r[k]) if k in r and pd.notna(r[k]) else "–")
     print("\n| Model | AUROC [95 % CI] | AUPRC | <40 | 40–60 | 60–80 | >80 | female | male | sens @ spec 0.90 | spec PTB-XL | CODE-15% self-rep. AUROC all / 10 s / 7 s |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")

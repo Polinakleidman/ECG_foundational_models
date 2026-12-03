@@ -155,7 +155,7 @@ ROOT = Path("/home/polina.kleidman/ecg-fm-ood")
 PROC = {"ptbxl": "ptb-xl/records500", "code15": "code15", "code_test": "code_test", "chapman": "chapman", "sph": "sph",
         "cpsc2018": "cpsc2018", "cpsc_extra": "cpsc_extra", "georgia": "georgia", "ningbo": "ningbo", "samitrop": "samitrop",
         "chongqing": "chongqing", "ptb": "ptb", "strong": "chagas_strong"}
-RUN_RE = re.compile(r"(.+?)_(harm6_\w+?|chagas_\w+?|acs_\w+?|ptbxl_\w+?|code15_diag|code_test|chapman|sph|ningbo|georgia|cpsc2018|cpsc_extra|ptb)"
+RUN_RE = re.compile(r"(.+?)_((?:harm6_\w+?|chagas_\w+?|acs_\w+?|ptbxl_\w+?|code15_diag|code_test|chapman|sph|ningbo|georgia|cpsc2018|cpsc_extra|ptb)(?:@[\w+.]+?)?)"
                     r"(?:__(\S+?))?_s(\d+)(?:_r([\d.]+))?$")
 
 

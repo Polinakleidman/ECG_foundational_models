@@ -27,7 +27,7 @@ DATASET_DIR=$ROOT/data/proc; CHECKPOINTS_DIR=$ROOT/checkpoints
 # EVAL_DS may carry "@<spec>": an evaluation-time input transform (src/input_tfm.py), e.g. harm6_code15@match.
 # The transform needs the statistics of the training dataset -> INPUT_TFM_SRC = its preprocessed folder.
 if [[ "$EVAL_DS" == *@* ]]; then
-  DATASET=$TRAIN_DS; eval "$(sed -n '/^case \$DATASET in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
+  DATASET=${TRAIN_DS%%@*}; eval "$(sed -n '/^case \$DATASET in/,/^esac/p' $ROOT/cluster/run_bench.sh)"
   export INPUT_TFM=${EVAL_DS#*@}; export INPUT_TFM_SRC=$(echo "$D" | sed -E 's/.*--data ([^ ]+).*/\1/')
   echo "input transform: $INPUT_TFM (source stats: $INPUT_TFM_SRC)"
 fi

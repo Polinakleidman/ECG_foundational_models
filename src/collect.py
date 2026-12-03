@@ -24,7 +24,7 @@ for npz in sorted(ROOT.glob("outputs/**/predictions/*/agg/test_0_epoch_*_agg.npz
     if mode == "bad_ost":  # runs whose checkpoint became unreadable (Lustre OST failure); predictions are still valid
         kind, mode = ("xdomain" if "__" in rel.parts[-1] else "train"), "finetuning_linear"
     name = rel.parts[-1]
-    m = re.match(r"(.+?)_(harm6_\w+?|chagas_\w+?|acs_\w+?|ptbxl_\w+?|code15_diag|code_test|chapman|sph|ningbo|georgia|cpsc2018|cpsc_extra|ptb)(?:__(\S+?))?_s(\d+)(?:_r([\d.]+))?$", name)
+    m = re.match(r"(.+?)_((?:harm6_\w+?|chagas_\w+?|acs_\w+?|ptbxl_\w+?|code15_diag|code_test|chapman|sph|ningbo|georgia|cpsc2018|cpsc_extra|ptb)(?:@[\w+.]+?)?)(?:__(\S+?))?_s(\d+)(?:_r([\d.]+))?$", name)
     if not m:
         print("unparsed:", name); continue
     model, train_ds, eval_ds, seed = m.group(1), m.group(2), m.group(3) or m.group(2), m.group(4)

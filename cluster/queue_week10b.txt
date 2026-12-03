@@ -1,0 +1,40 @@
+# week-10b (2026-12-03): Chagas with per-crop centring at training and evaluation time: is the recording-format / cohort
+# shortcut the baseline offset? Plus ECG-FM, which is offset-invariant by construction, on both Chagas designs (raw input).
+# weak labels (CODE-15% self-reported), 50 epochs as before
+ecg_fm chagas_code15 finetuning_linear 0 --epochs 50
+eval ecg_fm chagas_code15 chagas_samitrop finetuning_linear 0
+eval ecg_fm chagas_code15 chagas_ptbxl finetuning_linear 0
+cpc chagas_code15@center finetuning_linear 0 --epochs 50
+eval cpc chagas_code15@center chagas_samitrop@center finetuning_linear 0
+eval cpc chagas_code15@center chagas_ptbxl@center finetuning_linear 0
+ecg_founder chagas_code15@center finetuning_linear 0 --epochs 50
+eval ecg_founder chagas_code15@center chagas_samitrop@center finetuning_linear 0
+eval ecg_founder chagas_code15@center chagas_ptbxl@center finetuning_linear 0
+s4 chagas_code15@center finetuning_linear 0 --epochs 50
+eval s4 chagas_code15@center chagas_samitrop@center finetuning_linear 0
+eval s4 chagas_code15@center chagas_ptbxl@center finetuning_linear 0
+net1d chagas_code15@center finetuning_linear 0 --epochs 50
+eval net1d chagas_code15@center chagas_samitrop@center finetuning_linear 0
+eval net1d chagas_code15@center chagas_ptbxl@center finetuning_linear 0
+ecg_jepa_multiblock chagas_code15@center finetuning_linear 0 --epochs 50
+eval ecg_jepa_multiblock chagas_code15@center chagas_samitrop@center finetuning_linear 0
+eval ecg_jepa_multiblock chagas_code15@center chagas_ptbxl@center finetuning_linear 0
+# confirmed labels (SaMi-Trop positives vs 10 s CODE-15% negatives)
+ecg_fm chagas_strong finetuning_linear 0
+eval ecg_fm chagas_strong chagas_ptbxl finetuning_linear 0
+eval ecg_fm chagas_strong chagas_code15 finetuning_linear 0
+cpc chagas_strong@center finetuning_linear 0
+eval cpc chagas_strong@center chagas_ptbxl@center finetuning_linear 0
+eval cpc chagas_strong@center chagas_code15@center finetuning_linear 0
+ecg_founder chagas_strong@center finetuning_linear 0
+eval ecg_founder chagas_strong@center chagas_ptbxl@center finetuning_linear 0
+eval ecg_founder chagas_strong@center chagas_code15@center finetuning_linear 0
+s4 chagas_strong@center finetuning_linear 0
+eval s4 chagas_strong@center chagas_ptbxl@center finetuning_linear 0
+eval s4 chagas_strong@center chagas_code15@center finetuning_linear 0
+net1d chagas_strong@center finetuning_linear 0
+eval net1d chagas_strong@center chagas_ptbxl@center finetuning_linear 0
+eval net1d chagas_strong@center chagas_code15@center finetuning_linear 0
+ecg_jepa_multiblock chagas_strong@center finetuning_linear 0
+eval ecg_jepa_multiblock chagas_strong@center chagas_ptbxl@center finetuning_linear 0
+eval ecg_jepa_multiblock chagas_strong@center chagas_code15@center finetuning_linear 0
