@@ -1,0 +1,97 @@
+# week-10 (2026-12-03): follow-ups after the alignment result (offset = the CODE-15% shift) and the first ECG-FM runs
+# 1. ECG-FM under the alignment variants (invariant by construction: bias-free conv + per-channel GroupNorm)
+eval ecg_fm harm6_ptbxl harm6_code15@center finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_code15@match finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_code15@zs finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_code_testall@zs finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_code15@center finetuning_linear 1
+eval ecg_fm harm6_ptbxl harm6_code15@match finetuning_linear 1
+eval ecg_fm harm6_ptbxl harm6_code15@zs finetuning_linear 1
+eval ecg_fm harm6_ptbxl harm6_code_testall@zs finetuning_linear 1
+# 2. label efficiency under shift, re-read with aligned inputs (same checkpoints as the raw curves)
+eval cpc harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 1
+eval ecg_founder harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 1
+eval s4 harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 1
+eval net1d harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 1
+eval cpc harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 5
+eval ecg_founder harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 5
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 5
+eval s4 harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 5
+eval net1d harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 5
+eval cpc harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 10
+eval ecg_founder harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 10
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 10
+eval s4 harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 10
+eval net1d harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 10
+eval cpc harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 25
+eval ecg_founder harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 25
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 25
+eval s4 harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 25
+eval net1d harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 25
+eval cpc harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1 --label-ratio 1
+eval ecg_founder harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1 --label-ratio 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1 --label-ratio 1
+eval s4 harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1 --label-ratio 1
+eval net1d harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1 --label-ratio 1
+eval cpc harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1 --label-ratio 5
+eval ecg_founder harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1 --label-ratio 5
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1 --label-ratio 5
+eval s4 harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1 --label-ratio 5
+eval net1d harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 1 --label-ratio 5
+# 3. ECG-FM label efficiency (seed 0)
+ecg_fm harm6_ptbxl finetuning_linear 0 --label-ratio 1
+eval ecg_fm harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 1
+eval ecg_fm harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 1
+eval ecg_fm harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 1
+eval ecg_fm harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 1
+ecg_fm harm6_ptbxl finetuning_linear 0 --label-ratio 5
+eval ecg_fm harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 5
+eval ecg_fm harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 5
+eval ecg_fm harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 5
+eval ecg_fm harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 5
+ecg_fm harm6_ptbxl finetuning_linear 0 --label-ratio 10
+eval ecg_fm harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 10
+eval ecg_fm harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 10
+eval ecg_fm harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 10
+eval ecg_fm harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 10
+ecg_fm harm6_ptbxl finetuning_linear 0 --label-ratio 25
+eval ecg_fm harm6_ptbxl harm6_code15 finetuning_linear 0 --label-ratio 25
+eval ecg_fm harm6_ptbxl harm6_code15@center+x0.5 finetuning_linear 0 --label-ratio 25
+eval ecg_fm harm6_ptbxl harm6_georgia finetuning_linear 0 --label-ratio 25
+eval ecg_fm harm6_ptbxl harm6_sph finetuning_linear 0 --label-ratio 25
+# 4. frozen encoders under shift (attention-pooling head on frozen features, PTB-XL harm6), raw and aligned
+ecg_fm harm6_ptbxl frozen 0
+eval ecg_fm harm6_ptbxl harm6_code15 frozen 0
+eval ecg_fm harm6_ptbxl harm6_code15@center+x0.5 frozen 0
+eval ecg_fm harm6_ptbxl harm6_code_testall frozen 0
+eval ecg_fm harm6_ptbxl harm6_georgia frozen 0
+eval ecg_fm harm6_ptbxl harm6_sph frozen 0
+ecg_founder harm6_ptbxl frozen 0
+eval ecg_founder harm6_ptbxl harm6_code15 frozen 0
+eval ecg_founder harm6_ptbxl harm6_code15@center+x0.5 frozen 0
+eval ecg_founder harm6_ptbxl harm6_code_testall frozen 0
+eval ecg_founder harm6_ptbxl harm6_georgia frozen 0
+eval ecg_founder harm6_ptbxl harm6_sph frozen 0
+cpc harm6_ptbxl frozen 0
+eval cpc harm6_ptbxl harm6_code15 frozen 0
+eval cpc harm6_ptbxl harm6_code15@center+x0.5 frozen 0
+eval cpc harm6_ptbxl harm6_code_testall frozen 0
+eval cpc harm6_ptbxl harm6_georgia frozen 0
+eval cpc harm6_ptbxl harm6_sph frozen 0
+ecg_jepa_multiblock harm6_ptbxl frozen 0
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15 frozen 0
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code15@center+x0.5 frozen 0
+eval ecg_jepa_multiblock harm6_ptbxl harm6_code_testall frozen 0
+eval ecg_jepa_multiblock harm6_ptbxl harm6_georgia frozen 0
+eval ecg_jepa_multiblock harm6_ptbxl harm6_sph frozen 0
+# 5. ECG-FM repetitions for the reproduction cell and the unseen ACS task; frozen reproduction cell
+ecg_fm ptbxl_all finetuning_linear 1
+ecg_fm acs_chongqing finetuning_linear 1
+ecg_fm ptbxl_all finetuning_linear 2
+ecg_fm acs_chongqing finetuning_linear 2
+ecg_fm ptbxl_all frozen 0
+# 6. ECG-FM seed 2 under the alignment variants (after its training from week-9c)
+eval ecg_fm harm6_ptbxl harm6_code15@center finetuning_linear 2
+eval ecg_fm harm6_ptbxl harm6_code15@match finetuning_linear 2
+eval ecg_fm harm6_ptbxl harm6_code15@zs finetuning_linear 2

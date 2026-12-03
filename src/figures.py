@@ -190,17 +190,18 @@ def main(csv, out):
 
 def alignment(df, out):
     """PTB-XL-trained models on the CODE-15% 10 s fold under evaluation-time input alignment (src/input_tfm.py):
-    raw input -> amplitude x 0.5 -> offset removed + amplitude x 0.5. Line = mean over seeds, faint dots = single runs,
+    raw input -> dataset-level statistics matching -> per-crop offset removal -> offset removal + amplitude x 0.5.
+    Line = mean over seeds, faint dots = single runs,
     grey band = range of the same models trained on CODE-15% itself (in distribution)."""
     rat = df["ratio"].astype(float)
     f = df[(df["mode"] == "finetuning_linear") & (rat == 100) & (df.train == "harm6_ptbxl")]
-    conds = [("harm6_code15", "raw input\n(benchmark protocol)"), ("harm6_code15@x0.5", "amplitude × 0.5"),
-             ("harm6_code15@center+x0.5", "offset removed,\namplitude × 0.5")]
+    conds = [("harm6_code15", "raw input\n(benchmark protocol)"), ("harm6_code15@match", "dataset-level\nmean/std matching"),
+             ("harm6_code15@center", "per-record\noffset removed"), ("harm6_code15@center+x0.5", "offset removed,\namplitude × 0.5")]
     if f[f["eval"] == conds[-1][0]].empty:
         return
     ind = df[(df["mode"] == "finetuning_linear") & (rat == 100) & (df.train == "harm6_code15") & (df["eval"] == "harm6_code15")]
     models = [m for m in ORDER + ["ecg_fm"] if (f[f["eval"] == conds[-1][0]].model == m).any()]
-    fig, ax = plt.subplots(figsize=(8.2, 4.8))
+    fig, ax = plt.subplots(figsize=(9.4, 4.9))
     if len(ind):
         lo, hi = ind.macro_auroc.min(), ind.macro_auroc.max()
         ax.axhspan(lo, hi, color="#e8e7e2", lw=0, zorder=1)
@@ -213,7 +214,8 @@ def alignment(df, out):
             if len(v) > 1:
                 ax.scatter([j] * len(v), v, s=16, color=C[m], alpha=0.35, linewidths=0, zorder=2)
             ys.append(v.mean() if len(v) else np.nan)
-        ax.plot(range(len(conds)), ys, color=C[m], lw=2, marker="o", ms=8, mec="#fcfcfb", mew=1.5, label=NAME[m], zorder=3)
+        xs = [j for j, y in enumerate(ys) if not np.isnan(y)]  # a model may lack a condition: connect what exists
+        ax.plot(xs, [ys[j] for j in xs], color=C[m], lw=2, marker="o", ms=8, mec="#fcfcfb", mew=1.5, label=NAME[m], zorder=3)
         left.append((ys[0], NAME[m]))
     # direct labels at the raw-input end, where the models are apart (nudged so that they never overlap)
     y_prev = -1.0
@@ -224,7 +226,7 @@ def alignment(df, out):
     ax.text(len(conds) - 1 + 0.09, (min(last) + max(last)) / 2, f"all {len(models)} models\n{min(last):.2f}–{max(last):.2f}", ha="left", va="center", fontsize=9, color="#0b0b0b")
     ax.set_xticks(range(len(conds))); ax.set_xticklabels([c[1] for c in conds])
     ax.set_xlim(-0.75, len(conds) - 1 + 0.6); ax.set_ylim(0.65, 1.005); ax.set_ylabel("macro-AUROC, CODE-15% 10 s test fold")
-    ax.set_title("Trained on PTB-XL, evaluated on CODE-15%: the gap is the input format\n"
+    ax.set_title("Trained on PTB-XL, evaluated on CODE-15%: the gap is a baseline offset in the records\n"
                  "(weights unchanged, only the test records are transformed; line = mean over runs, dots = single runs)",
                  loc="left", fontsize=10)
     legend_below(ax, len(models))
