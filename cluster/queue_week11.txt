@@ -1,0 +1,133 @@
+# week-11 (2026-12-03): re-run on the complete, checksum-verified copies of Ningbo, CPSC2018 and CPSC-Extra
+# (notes/results.md, "Data integrity"; old runs moved to outputs/stale_incomplete by cluster/swap_cinc_v2.sh)
+# block A: six-label evaluations of the stored checkpoints on the new test folds (PTB-XL-trained, three runs)
+eval cpc harm6_ptbxl harm6_cpsc_extra finetuning_linear 0
+eval ecg_founder harm6_ptbxl harm6_cpsc_extra finetuning_linear 0
+eval ecg_jepa_multiblock harm6_ptbxl harm6_cpsc_extra finetuning_linear 0
+eval s4 harm6_ptbxl harm6_cpsc_extra finetuning_linear 0
+eval net1d harm6_ptbxl harm6_cpsc_extra finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_cpsc_extra finetuning_linear 0
+eval cpc harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval ecg_founder harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval s4 harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval net1d harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval ecg_fm harm6_ptbxl harm6_cpsc_extra finetuning_linear 1
+eval cpc harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval ecg_founder harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval ecg_jepa_multiblock harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval s4 harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval net1d harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval ecg_fm harm6_ptbxl harm6_cpsc_extra finetuning_linear 2
+eval cpc harm6_ptbxl harm6_cpsc2018 finetuning_linear 0
+eval ecg_founder harm6_ptbxl harm6_cpsc2018 finetuning_linear 0
+eval ecg_jepa_multiblock harm6_ptbxl harm6_cpsc2018 finetuning_linear 0
+eval s4 harm6_ptbxl harm6_cpsc2018 finetuning_linear 0
+eval net1d harm6_ptbxl harm6_cpsc2018 finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_cpsc2018 finetuning_linear 0
+eval cpc harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval ecg_founder harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval s4 harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval net1d harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval ecg_fm harm6_ptbxl harm6_cpsc2018 finetuning_linear 1
+eval cpc harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval ecg_founder harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval ecg_jepa_multiblock harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval s4 harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval net1d harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval ecg_fm harm6_ptbxl harm6_cpsc2018 finetuning_linear 2
+eval cpc harm6_ptbxl harm6_ningbo finetuning_linear 0
+eval ecg_founder harm6_ptbxl harm6_ningbo finetuning_linear 0
+eval ecg_jepa_multiblock harm6_ptbxl harm6_ningbo finetuning_linear 0
+eval s4 harm6_ptbxl harm6_ningbo finetuning_linear 0
+eval net1d harm6_ptbxl harm6_ningbo finetuning_linear 0
+eval ecg_fm harm6_ptbxl harm6_ningbo finetuning_linear 0
+eval cpc harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval ecg_founder harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval ecg_jepa_multiblock harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval s4 harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval net1d harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval ecg_fm harm6_ptbxl harm6_ningbo finetuning_linear 1
+eval cpc harm6_ptbxl harm6_ningbo finetuning_linear 2
+eval ecg_founder harm6_ptbxl harm6_ningbo finetuning_linear 2
+eval ecg_jepa_multiblock harm6_ptbxl harm6_ningbo finetuning_linear 2
+eval s4 harm6_ptbxl harm6_ningbo finetuning_linear 2
+eval net1d harm6_ptbxl harm6_ningbo finetuning_linear 2
+eval ecg_fm harm6_ptbxl harm6_ningbo finetuning_linear 2
+# block B: in-distribution cells of paper Table 4 (CPSC-Extra three runs as before)
+cpc cpsc_extra finetuning_linear 0
+ecg_founder cpsc_extra finetuning_linear 0
+ecg_jepa_multiblock cpsc_extra finetuning_linear 0
+s4 cpsc_extra finetuning_linear 0
+net1d cpsc_extra finetuning_linear 0
+cpc cpsc2018 finetuning_linear 0
+ecg_founder cpsc2018 finetuning_linear 0
+ecg_jepa_multiblock cpsc2018 finetuning_linear 0
+s4 cpsc2018 finetuning_linear 0
+net1d cpsc2018 finetuning_linear 0
+cpc cpsc_extra finetuning_linear 1
+ecg_founder cpsc_extra finetuning_linear 1
+ecg_jepa_multiblock cpsc_extra finetuning_linear 1
+s4 cpsc_extra finetuning_linear 1
+net1d cpsc_extra finetuning_linear 1
+cpc cpsc_extra finetuning_linear 2
+ecg_founder cpsc_extra finetuning_linear 2
+ecg_jepa_multiblock cpsc_extra finetuning_linear 2
+s4 cpsc_extra finetuning_linear 2
+net1d cpsc_extra finetuning_linear 2
+cpc ningbo finetuning_linear 0
+ecg_founder ningbo finetuning_linear 0
+ecg_jepa_multiblock ningbo finetuning_linear 0
+s4 ningbo finetuning_linear 0
+net1d ningbo finetuning_linear 0
+# block C: the other training sources on the new test folds
+eval cpc harm6_code15 harm6_cpsc_extra finetuning_linear 0
+eval ecg_founder harm6_code15 harm6_cpsc_extra finetuning_linear 0
+eval ecg_jepa_multiblock harm6_code15 harm6_cpsc_extra finetuning_linear 0
+eval s4 harm6_code15 harm6_cpsc_extra finetuning_linear 0
+eval net1d harm6_code15 harm6_cpsc_extra finetuning_linear 0
+eval cpc harm6_code15 harm6_cpsc2018 finetuning_linear 0
+eval ecg_founder harm6_code15 harm6_cpsc2018 finetuning_linear 0
+eval ecg_jepa_multiblock harm6_code15 harm6_cpsc2018 finetuning_linear 0
+eval s4 harm6_code15 harm6_cpsc2018 finetuning_linear 0
+eval net1d harm6_code15 harm6_cpsc2018 finetuning_linear 0
+eval cpc harm6_code15 harm6_ningbo finetuning_linear 0
+eval ecg_founder harm6_code15 harm6_ningbo finetuning_linear 0
+eval ecg_jepa_multiblock harm6_code15 harm6_ningbo finetuning_linear 0
+eval s4 harm6_code15 harm6_ningbo finetuning_linear 0
+eval net1d harm6_code15 harm6_ningbo finetuning_linear 0
+eval cpc harm6_sph harm6_cpsc_extra finetuning_linear 0
+eval ecg_founder harm6_sph harm6_cpsc_extra finetuning_linear 0
+eval ecg_jepa_multiblock harm6_sph harm6_cpsc_extra finetuning_linear 0
+eval s4 harm6_sph harm6_cpsc_extra finetuning_linear 0
+eval net1d harm6_sph harm6_cpsc_extra finetuning_linear 0
+eval cpc harm6_sph harm6_cpsc2018 finetuning_linear 0
+eval ecg_founder harm6_sph harm6_cpsc2018 finetuning_linear 0
+eval ecg_jepa_multiblock harm6_sph harm6_cpsc2018 finetuning_linear 0
+eval s4 harm6_sph harm6_cpsc2018 finetuning_linear 0
+eval net1d harm6_sph harm6_cpsc2018 finetuning_linear 0
+eval cpc harm6_sph harm6_ningbo finetuning_linear 0
+eval ecg_founder harm6_sph harm6_ningbo finetuning_linear 0
+eval ecg_jepa_multiblock harm6_sph harm6_ningbo finetuning_linear 0
+eval s4 harm6_sph harm6_ningbo finetuning_linear 0
+eval net1d harm6_sph harm6_ningbo finetuning_linear 0
+eval cpc harm6_chapman harm6_cpsc_extra finetuning_linear 0
+eval ecg_founder harm6_chapman harm6_cpsc_extra finetuning_linear 0
+eval ecg_jepa_multiblock harm6_chapman harm6_cpsc_extra finetuning_linear 0
+eval s4 harm6_chapman harm6_cpsc_extra finetuning_linear 0
+eval net1d harm6_chapman harm6_cpsc_extra finetuning_linear 0
+eval cpc harm6_chapman harm6_cpsc2018 finetuning_linear 0
+eval ecg_founder harm6_chapman harm6_cpsc2018 finetuning_linear 0
+eval ecg_jepa_multiblock harm6_chapman harm6_cpsc2018 finetuning_linear 0
+eval s4 harm6_chapman harm6_cpsc2018 finetuning_linear 0
+eval net1d harm6_chapman harm6_cpsc2018 finetuning_linear 0
+eval cpc harm6_chapman harm6_ningbo finetuning_linear 0
+eval ecg_founder harm6_chapman harm6_ningbo finetuning_linear 0
+eval ecg_jepa_multiblock harm6_chapman harm6_ningbo finetuning_linear 0
+eval s4 harm6_chapman harm6_ningbo finetuning_linear 0
+eval net1d harm6_chapman harm6_ningbo finetuning_linear 0
+# block D: ECG-FM in distribution on the three sets (paper: CPSC-Extra 0.862, CPSC2018 0.972, Ningbo 0.971)
+ecg_fm cpsc_extra finetuning_linear 0
+ecg_fm cpsc2018 finetuning_linear 0
+ecg_fm ningbo finetuning_linear 0
