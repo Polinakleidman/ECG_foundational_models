@@ -36,6 +36,8 @@ Run-to-run spread on the macro-AUROC is ≤ 0.008 (range) for every model, so th
 
 ## Cross-domain transfer (harm6: 1AVB, RBBB, LBBB, SBRAD, AFIB, STACH; trained on PTB-XL, eval-only elsewhere)
 
+> **Reading superseded in part (2026-12-03).** The CODE-15% numbers in this section are measured on raw input and reflect the baseline offset of the 10 s records, not a change of population; see "What the CODE-15% shift is made of". The numbers stand; the interpretation below is kept as written at the time.
+
 ![Cross-domain transfer](../figures/xdomain_harm6.png)
 
 Mean over three independent repetitions per cell (individual runs in brackets, run 0 first; complete 2026-11-12). Run-to-run std is ≤ 0.007 everywhere except the cells marked in the reading below.
@@ -64,9 +66,11 @@ Protocol audit (2026-11-13): the queue runner used to treat an eval line as read
 
 ## Reverse transfer: trained on CODE-15% (Brazil), evaluated everywhere (harm6, finetuning_linear, one run per cell)
 
+> **Reading superseded in part (2026-12-03).** The CODE-15% numbers in this section are measured on raw input and reflect the baseline offset of the 10 s records, not a change of population; see "What the CODE-15% shift is made of". The numbers stand; the interpretation below is kept as written at the time.
+
 ![Reverse transfer](../figures/xdomain_reverse.png)
 
-Training on CODE-15% uses 10 of its 98 folds (34.5k records, 50 epochs; 338k × 100 epochs does not fit the 12 h job limit) and the same test fold as the cross-domain evaluation above (n = 1361, ≥ 10 s records), so the in-distribution column is directly comparable with the CODE-15% column of the previous table.
+Training on CODE-15% uses 10 of its 98 folds (34.5k records in these folds, of which the upstream ≥ 10 s length filter keeps 13,455 for training, as the training log of job 386729 shows; 50 epochs; 338k × 100 epochs does not fit the 12 h job limit) and the same test fold as the cross-domain evaluation above (n = 1361, ≥ 10 s records), so the in-distribution column is directly comparable with the CODE-15% column of the previous table.
 
 | Model | CODE-15% (in-dist) | PTB-XL (Germany) | SPH | Chapman | CPSC2018 | CPSC-Extra | Georgia (USA) | Ningbo (5 labels) |
 |---|---|---|---|---|---|---|---|---|
@@ -84,6 +88,8 @@ Training on CODE-15% uses 10 of its 98 folds (34.5k records, 50 epochs; 338k × 
 - One run per cell (repetitions not planned, GPU budget); differences below ~0.02 should not be interpreted.
 
 ## Training source: PTB-XL vs CODE-15% vs SPH vs Chapman (harm6, finetuning_linear, 2026-11-18)
+
+> **Reading superseded in part (2026-12-03).** The CODE-15% numbers in this section are measured on raw input and reflect the baseline offset of the 10 s records, not a change of population; see "What the CODE-15% shift is made of". The numbers stand; the interpretation below is kept as written at the time.
 
 ![Source matrix](../figures/source_matrix.png)
 
@@ -304,6 +310,8 @@ Reading: with confirmed labels the task looks solved in distribution (AUROC 0.92
 
 ## Label efficiency under shift (harm6, trained on 1 / 5 / 10 / 25 % of the PTB-XL training labels, 100 epochs)
 
+> **Reading superseded in part (2026-12-03).** The CODE-15% numbers in this section are measured on raw input and reflect the baseline offset of the 10 s records, not a change of population; see "What the CODE-15% shift is made of". The numbers stand; the interpretation below is kept as written at the time.
+
 ![Label efficiency](../figures/label_efficiency.png)
 
 `--label-ratio N` keeps a random N % of the 17,418 PTB-XL training records (174 / 871 / 1,742 / 4,355; validation and test folds complete; `LABEL_SEED` = 0), everything else as in the full runs. Evaluated in distribution and, without re-training, on CODE-15%, Georgia and SPH. Values at 100 % are the three-run means from the cross-domain table; the 1 % and 5 % cells are means of two repetitions (`LABEL_SEED` 0 and 1 = different subset and initialisation; individual runs listed below the table), 10 % and 25 % are single runs.
@@ -325,6 +333,8 @@ Reading: with confirmed labels the task looks solved in distribution (AUROC 0.92
 - Caveats: single runs above 5 %; the from-scratch models' CODE-15% numbers carry the ±0.05 run-to-run spread documented above (Net-1D 25 % > 100 % is that noise); every ratio is trained for 100 epochs, so the 1 % runs see 100× fewer gradient steps than the full ones (a fixed-step protocol would favour the small subsets slightly).
 
 ## Ablation: CODE-15% evaluation on all record lengths (harm6, trained on PTB-XL, full labels, eval-only)
+
+> **Reading superseded in part (2026-12-03).** The CODE-15% numbers in this section are measured on raw input and reflect the baseline offset of the 10 s records, not a change of population; see "What the CODE-15% shift is made of". The numbers stand; the interpretation below is kept as written at the time.
 
 The CODE-15% test fold used above keeps only records of ≥ 4000 samples (10 s; n = 1361), the upstream convention. Evaluating the same checkpoints (run 0) on the whole test fold (n = 3451, 61 % of them 7 s traces):
 
