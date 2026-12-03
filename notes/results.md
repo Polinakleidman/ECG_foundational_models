@@ -417,7 +417,7 @@ CI half-widths are 0.005–0.010, so the S4/ECG-CPC vs ECGFounder/ECG-JEPA gap (
 | S4 | 0.849 [0.798, 0.882] | 0.023 | AFIB 0.052 | 0.872 | 0.825 | 0.890 | 0.843 | 0.860 | 0.735 |
 | Net-1D | 0.729 [0.672, 0.774] | 0.041 | LBBB 0.099 | 0.778 | 0.680 | 0.604 | 0.751 | 0.719 | 0.745 |
 
-Three things appear under shift that are absent in distribution. (1) Calibration breaks for ECGFounder: its macro ECE rises from 0.007 to 0.080 (AFIB 0.138, every label ≥ 0.046) although its AUROC is the best among the clean models — its probabilities are systematically off on the Brazilian device/amplitude scale, while ECG-CPC and S4 stay at ECE ≈ 0.02. (2) A sex gap opens: ECG-CPC 0.947 (f) vs 0.846 (m), Net-1D 0.778 vs 0.680, S4 0.872 vs 0.825; the in-distribution gap for the same models is ≤ 0.005. (3) Age-group reliability diverges by model (ECGFounder loses most on <40, S4 and ECG-CPC on >80). The CIs on CODE-15% are wide (±0.02 to ±0.05) because only 1361 10-s records survive the upstream length cut, so ECGFounder vs ECG-CPC vs S4 are not separable on this single seed; the all-lengths evaluation (`harm6_code15all`, n≈3.4k) and seeds 1–2 are queued. \* ECG-JEPA saw CODE-15% in pretraining.
+*(Reading superseded on 2026-12-03, see the update at the end of this section: these are effects of the baseline offset in the raw input.)* Three things appear under shift that are absent in distribution. (1) Calibration breaks for ECGFounder: its macro ECE rises from 0.007 to 0.080 (AFIB 0.138, every label ≥ 0.046) although its AUROC is the best among the clean models — its probabilities are systematically off on the Brazilian device/amplitude scale, while ECG-CPC and S4 stay at ECE ≈ 0.02. (2) A sex gap opens: ECG-CPC 0.947 (f) vs 0.846 (m), Net-1D 0.778 vs 0.680, S4 0.872 vs 0.825; the in-distribution gap for the same models is ≤ 0.005. (3) Age-group reliability diverges by model (ECGFounder loses most on <40, S4 and ECG-CPC on >80). The CIs on CODE-15% are wide (±0.02 to ±0.05) because only 1361 10-s records survive the upstream length cut, so ECGFounder vs ECG-CPC vs S4 are not separable on this single seed; the all-lengths evaluation (`harm6_code15all`, n≈3.4k) and seeds 1–2 are queued. \* ECG-JEPA saw CODE-15% in pretraining.
 
 Other targets (macro ECE, seed 0): SPH 0.018–0.020, CPSC-Extra 0.023–0.032, Georgia 0.034–0.040, CPSC2018 0.052–0.070, Chapman 0.066–0.072, Ningbo 0.089–0.107 for all models — the two Chapman-family sets are the worst-calibrated targets for everyone, i.e. calibration under shift is a property of the target's label prevalence more than of the model, with the single exception of ECGFounder on CODE-15%.
 
@@ -435,7 +435,7 @@ Error analysis of the CODE-15% sex gap (2026-11-16, `src/sexgap.py`, `outputs/se
 | S4 | +0.018 | +0.050 | +0.022 | +0.187 | −0.176 | −0.048 | +0.071 | −0.047 | +0.021 | +0.045 | +0.154 |
 | Net-1D | +0.098 | +0.100 | +0.206 | +0.238 | +0.005 | −0.084 | +0.121 | −0.036 | +0.103 | +0.140 | +0.114 |
 
-Same test fold, models trained on CODE-15% itself (one run): macro gap +0.009 to +0.029 for all five (ECG-CPC +0.026, Net-1D +0.029). Reading: (1) it is not age: for ECG-CPC and Net-1D the gap is present in every age bin from 40 up (+0.06 to +0.14), and the sexes have the same mean age. (2) It is not one label: for the two affected models the conduction labels 1AVB, RBBB and LBBB (and SBRAD for ECG-CPC) are all worse in men, AFIB is the only label with the opposite sign for everyone. (3) It is the transfer, not the data: trained on CODE-15% the same models show a gap of 0.03 at most on the same records. So what the PTB-XL-trained ECG-CPC and Net-1D fail to transfer are mostly the conduction-block patterns in male CODE-15% recordings, where QRS amplitudes are larger; ECGFounder and ECG-JEPA, whose features are the most robust under this shift, show no such gap. With 4–16 positives per label and sex the per-label cells have CIs of ±0.1 or more, so only the macro gap and its sign pattern are reliable, and they are consistent over three repetitions.
+Same test fold, models trained on CODE-15% itself (one run): macro gap +0.009 to +0.029 for all five (ECG-CPC +0.026, Net-1D +0.029). *(Superseded on 2026-12-03: with aligned input the gap is +0.02 to +0.03 for every model, as for models trained on CODE-15%.)* Reading: (1) it is not age: for ECG-CPC and Net-1D the gap is present in every age bin from 40 up (+0.06 to +0.14), and the sexes have the same mean age. (2) It is not one label: for the two affected models the conduction labels 1AVB, RBBB and LBBB (and SBRAD for ECG-CPC) are all worse in men, AFIB is the only label with the opposite sign for everyone. (3) It is the transfer, not the data: trained on CODE-15% the same models show a gap of 0.03 at most on the same records. So what the PTB-XL-trained ECG-CPC and Net-1D fail to transfer are mostly the conduction-block patterns in male CODE-15% recordings, where QRS amplitudes are larger; ECGFounder and ECG-JEPA, whose features are the most robust under this shift, show no such gap. With 4–16 positives per label and sex the per-label cells have CIs of ±0.1 or more, so only the macro gap and its sign pattern are reliable, and they are consistent over three repetitions.
 
 Paired model comparisons (2026-11-16, `src/paired.py`, `outputs/paired_2026-11-16.csv`): 2000 bootstrap resamples of the *same* test records for every model, a model's score per resample = mean over its three repetitions, 95 % percentile CI of the difference. This is the right test for "is A better than B on this test set"; the single-run CIs quoted above are CIs of a level, not of a difference. Differences whose CI excludes zero:
 
@@ -448,6 +448,67 @@ Paired model comparisons (2026-11-16, `src/paired.py`, `outputs/paired_2026-11-1
 | PTB-XL all, reproduction (2198) | ECG-CPC > every other model (+0.006 to +0.022); everyone > Net-1D | S4 vs ECG-JEPA vs ECGFounder (≤ 0.007) |
 
 Reading: under the CODE-15% shift the whole ranking is statistically solid, including the FM-vs-FM gaps. On the unseen ACS task the only solid statements are that ECG-CPC and ECG-JEPA beat ECGFounder and Net-1D by 0.015–0.024; the S4-vs-FM gaps (≤ 0.010) are not resolved with 946 test ECGs even with three repetitions, so "FMs do not separate from S4 on an unseen task" stands. In distribution ECG-CPC is reliably the best model on PTB-XL (by 0.006 over S4 on all 71 labels, by 0.002 on harm6), while ECGFounder, ECG-JEPA and S4 are tied.
+
+### Update 2026-12-03: 1000 resamples, AUPRC intervals, raw vs aligned input
+
+All 693 runs re-analysed with 1000 bootstrap resamples (`cluster/analyze_all.sh`, `NBOOT=1000 FORCE=1`; `notes/analysis_2026-12-03.csv`); the macro-AUPRC now has an interval from the same resamples, and the reliability bins of every run are exported (`notes/reliability_2026-12-03.csv`). Test metadata is aligned for 680 runs (the 13 without are Chagas runs, analysed separately). The tables below give the PTB-XL-trained harm6 models; intervals are the per-run bounds averaged over the repetitions. They are generated by `src/tables_alignment.py --stats`.
+
+![Calibration and sex gap, raw vs aligned](../figures/shift_calibration.png)
+
+![Reliability diagrams](../figures/reliability.png)
+
+<!-- shift-stats:start -->
+**PTB-XL test fold (in distribution)**
+
+| Model | runs | macro-AUROC [95 % CI] | macro-AUPRC [95 % CI] | macro ECE | female − male | AUROC, age > 80 |
+|---|---|---|---|---|---|---|
+| S4 | 3 | 0.986 [0.981, 0.989] | 0.803 [0.769, 0.839] | 0.009 | -0.000 | 0.978 |
+| Net-1D | 3 | 0.982 [0.977, 0.987] | 0.795 [0.763, 0.830] | 0.011 | -0.005 | 0.976 |
+| ECG-CPC | 3 | 0.987 [0.983, 0.990] | 0.817 [0.786, 0.851] | 0.009 | -0.001 | 0.982 |
+| ECGFounder | 3 | 0.986 [0.982, 0.990] | 0.824 [0.791, 0.858] | 0.007 | -0.002 | 0.980 |
+| ECG-JEPA | 3 | 0.986 [0.980, 0.989] | 0.807 [0.771, 0.845] | 0.009 | -0.000 | 0.979 |
+| ECG-FM | 2 | 0.985 [0.978, 0.989] | 0.827 [0.794, 0.861] | 0.011 | +0.002 | 0.982 |
+
+**CODE-15% 10 s fold, raw input**
+
+| Model | runs | macro-AUROC [95 % CI] | macro-AUPRC [95 % CI] | macro ECE | female − male | AUROC, age > 80 |
+|---|---|---|---|---|---|---|
+| S4 | 3 | 0.829 [0.781, 0.870] | 0.273 [0.215, 0.362] | 0.020 | +0.018 | 0.688 |
+| Net-1D | 3 | 0.699 [0.644, 0.751] | 0.108 [0.077, 0.165] | 0.065 | +0.098 | 0.689 |
+| ECG-CPC | 3 | 0.883 [0.849, 0.910] | 0.329 [0.268, 0.413] | 0.030 | +0.074 | 0.835 |
+| ECGFounder | 3 | 0.916 [0.893, 0.934] | 0.194 [0.158, 0.264] | 0.078 | +0.010 | 0.910 |
+| ECG-JEPA | 3 | 0.982 [0.969, 0.991] | 0.631 [0.564, 0.725] | 0.011 | +0.021 | 0.926 |
+| ECG-FM | 2 | 0.973 [0.950, 0.988] | 0.626 [0.557, 0.714] | 0.011 | +0.030 | 0.941 |
+
+**CODE-15% 10 s fold, `center+x0.5`**
+
+| Model | runs | macro-AUROC [95 % CI] | macro-AUPRC [95 % CI] | macro ECE | female − male | AUROC, age > 80 |
+|---|---|---|---|---|---|---|
+| S4 | 3 | 0.979 [0.965, 0.988] | 0.623 [0.557, 0.708] | 0.013 | +0.017 | 0.941 |
+| Net-1D | 3 | 0.969 [0.931, 0.988] | 0.622 [0.557, 0.706] | 0.013 | +0.032 | 0.952 |
+| ECG-CPC | 3 | 0.972 [0.955, 0.985] | 0.618 [0.557, 0.692] | 0.012 | +0.029 | 0.951 |
+| ECGFounder | 3 | 0.981 [0.970, 0.989] | 0.629 [0.567, 0.715] | 0.011 | +0.016 | 0.948 |
+| ECG-JEPA | 3 | 0.979 [0.964, 0.990] | 0.605 [0.538, 0.697] | 0.011 | +0.025 | 0.930 |
+| ECG-FM | 2 | 0.973 [0.950, 0.988] | 0.626 [0.557, 0.714] | 0.011 | +0.030 | 0.941 |
+
+**CODE-15% 10 s fold, model trained on CODE-15% (reference)**
+
+| Model | runs | macro-AUROC [95 % CI] | macro-AUPRC [95 % CI] | macro ECE | female − male | AUROC, age > 80 |
+|---|---|---|---|---|---|---|
+| S4 | 1 | 0.984 [0.975, 0.990] | 0.655 [0.590, 0.737] | 0.010 | +0.009 | 0.956 |
+| Net-1D | 1 | 0.967 [0.931, 0.989] | 0.668 [0.603, 0.756] | 0.009 | +0.029 | 0.955 |
+| ECG-CPC | 1 | 0.979 [0.954, 0.992] | 0.646 [0.581, 0.729] | 0.009 | +0.026 | 0.970 |
+| ECGFounder | 1 | 0.982 [0.972, 0.990] | 0.628 [0.566, 0.724] | 0.007 | +0.019 | 0.971 |
+| ECG-JEPA | 1 | 0.984 [0.972, 0.992] | 0.652 [0.588, 0.747] | 0.009 | +0.020 | 0.978 |
+<!-- shift-stats:end -->
+
+**This supersedes the reading of the "harm6 under shift" block above.** The three effects reported there for the CODE-15% fold were measured on raw input and are effects of the baseline offset, not of a population shift:
+
+- **Calibration.** ECGFounder's macro ECE of 0.078 and Net-1D's 0.065 on raw input fall to 0.011 and 0.013 with aligned input; all six models are at 0.011–0.013, next to their in-distribution values (0.007–0.011) and to models trained on CODE-15% itself (0.007–0.010). The reliability diagram shows the same: on raw input a predicted probability of 0.9 from Net-1D or ECGFounder corresponds to an observed frequency of 0.05–0.2; after alignment the curves return close to the diagonal, with a moderate over-confidence above 0.6 that all models share (lower label prevalence in this fold than in PTB-XL).
+- **Sex gap.** The large gaps of Net-1D (+0.098) and ECG-CPC (+0.074) shrink to +0.03. What remains is +0.016 to +0.032 in favour of women for every model, the same as for the models trained on CODE-15% (+0.009 to +0.029) and for ECG-JEPA and ECG-FM on raw input. It is a property of this test fold (4–16 positives per label and sex), not of the transfer. The earlier explanation ("conduction-block patterns in male recordings fail to transfer") is withdrawn; the sign flip with SPH as source (ECG-CPC −0.09) disappears as well (+0.012 to +0.022 for all five SPH-trained models after alignment).
+- **Age.** Patients over 80 remain the weakest group after alignment (0.93–0.95 against 0.97–0.98 overall), and the models trained on CODE-15% are also lower above 60 than in the 40–60 group (0.95–0.98 against 0.99). The raw-input collapse of S4 and Net-1D in this group (0.69) was the offset.
+- **What is left of "calibration under shift".** From SPH and Chapman the aligned models have a macro ECE of 0.03–0.06 on CODE-15%, and PTB-XL-trained models have 0.035–0.043 on Georgia, the same for all architectures including ECG-JEPA. This residual follows the difference in label prevalence between source and target, as noted above for Chapman and Ningbo, and pretraining does not change it.
+- **Width of the intervals.** On the CODE-15% fold the AUROC intervals are ±0.01 to ±0.03 and the AUPRC intervals ±0.07 to ±0.08; with aligned input the six models' intervals overlap almost completely, so no ranking among them is supported on this fold. Paired comparisons with the aligned inputs follow below when `src/paired.py` has finished.
 
 ## Pipeline checks
 - eval-only smoke test (job 352136): Net-1D best ckpt trained on ptbxl_all re-evaluated on ptbxl_all via `cluster/eval_bench.sh` → 0.92951 agg (training run reported 0.92952). Cross-domain path validated.

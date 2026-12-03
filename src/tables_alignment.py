@@ -2,6 +2,7 @@
 
   python src/tables_alignment.py notes/results_<date>.csv            # print
   python src/tables_alignment.py notes/results_<date>.csv notes/results.md   # replace the block between the markers
+  python src/tables_alignment.py --stats notes/analysis_<date>.csv [notes/results.md]   # CI / ECE / subgroup table, raw vs aligned
 
 Cells are means over the available repetitions; a superscript-like suffix "(n)" is added when a cell has fewer runs
 than the maximum of its row, "–" when there is none.
@@ -62,12 +63,44 @@ def build(csv):
     return "\n\n".join(blocks)
 
 
+NAME = {"s4": "S4", "net1d": "Net-1D", "cpc": "ECG-CPC", "ecg_founder": "ECGFounder", "ecg_jepa_multiblock": "ECG-JEPA", "ecg_fm": "ECG-FM"}
+S_START, S_END = "<!-- shift-stats:start -->", "<!-- shift-stats:end -->"
+
+
+def stats(csv):
+    """Level statistics per model from an analysis CSV (src/collect_analysis.py): macro-AUROC and macro-AUPRC with the
+    95 % bootstrap interval (per-run bounds averaged over the runs), macro ECE, female - male AUROC, AUROC of patients > 80."""
+    a = pd.read_csv(csv)
+    f = a[(a["mode"] == "finetuning_linear") & (a.ratio.astype(float) == 100)]
+    P, C = "harm6_ptbxl", "harm6_code15"
+    cells = [("PTB-XL test fold (in distribution)", P, P), ("CODE-15% 10 s fold, raw input", P, C), ("CODE-15% 10 s fold, `center+x0.5`", P, C + "@center+x0.5"),
+             ("CODE-15% 10 s fold, model trained on CODE-15% (reference)", C, C)]
+    out = []
+    for title, tr, ev in cells:
+        out.append(f"**{title}**\n\n| Model | runs | macro-AUROC [95 % CI] | macro-AUPRC [95 % CI] | macro ECE | female − male | AUROC, age > 80 |\n|---|---|---|---|---|---|---|")
+        for m in M:
+            r = f[(f.train == tr) & (f["eval"] == ev) & (f.model == m)]
+            if r.empty:
+                continue
+            g = r.mean(numeric_only=True)
+            gap = g["auroc[sex=female]"] - g["auroc[sex=male]"]
+            out.append(f"| {NAME[m]} | {len(r)} | {g.macro_auroc:.3f} [{g.ci_lo:.3f}, {g.ci_hi:.3f}] | {g.macro_auprc:.3f} [{g.auprc_lo:.3f}, {g.auprc_hi:.3f}] | "
+                       f"{g.macro_ece:.3f} | {gap:+.3f} | {g['auroc[age_bin=>80]']:.3f} |")
+        out.append("")
+    return "\n".join(out).rstrip()
+
+
+def replace(path, start, end, txt):
+    s = open(path).read()
+    a, b = s.index(start) + len(start), s.index(end)
+    open(path, "w").write(s[:a] + "\n" + txt + "\n" + s[b:])
+    print("updated", path)
+
+
 if __name__ == "__main__":
-    txt = build(sys.argv[1])
-    if len(sys.argv) > 2:
-        s = open(sys.argv[2]).read()
-        a, b = s.index(START) + len(START), s.index(END)
-        open(sys.argv[2], "w").write(s[:a] + "\n" + txt + "\n" + s[b:])
-        print("updated", sys.argv[2])
+    if sys.argv[1] == "--stats":  # python src/tables_alignment.py --stats notes/analysis_<date>.csv [notes/results.md]
+        txt = stats(sys.argv[2])
+        replace(sys.argv[3], S_START, S_END, txt) if len(sys.argv) > 3 else print(txt)
     else:
-        print(txt)
+        txt = build(sys.argv[1])
+        replace(sys.argv[2], START, END, txt) if len(sys.argv) > 2 else print(txt)

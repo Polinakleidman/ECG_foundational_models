@@ -1,6 +1,6 @@
 """Bar charts for notes/results.md from outputs/results.csv (run locally or on the cluster).
 
-python src/figures.py results.csv figures/
+python src/figures.py results.csv figures/ [analysis.csv [reliability.csv]]
 """
 import sys
 from pathlib import Path
@@ -271,18 +271,21 @@ def label_efficiency(df, out):
 
 
 def calibration(analysis_csv, out):
-    """Shift vs in-distribution: macro ECE and female-minus-male AUROC gap (harm6, trained on PTB-XL, seed 0)."""
+    """Macro ECE and female-minus-male AUROC gap of PTB-XL-trained models (harm6, mean over repetitions): in distribution,
+    on the CODE-15% 10 s fold with raw input, and on the same fold with aligned input (offset removed, amplitude x 0.5)."""
     df = pd.read_csv(analysis_csv); out = Path(out)
-    sel = (df.train == "harm6_ptbxl") & (df.seed == 0) & (df.ratio == 100)
-    ind = df[sel & (df.kind == "train")]; shift = df[sel & (df.kind == "xdomain") & (df["eval"] == "harm6_code15")]
-    groups = ["PTB-XL (in-distribution)", "CODE-15% (shift)"]
+    df = df[(df.train == "harm6_ptbxl") & (df["mode"] == "finetuning_linear") & (df.ratio.astype(float) == 100)]
+    cells = [("PTB-XL\n(in distribution)", "harm6_ptbxl"), ("CODE-15%\nraw input", "harm6_code15"), ("CODE-15%\noffset removed, × 0.5", "harm6_code15@center+x0.5")]
+    cells = [c for c in cells if (df["eval"] == c[1]).any()]
+    groups = [c[0] for c in cells]
     ece, gap = {}, {}
-    for g, d in zip(groups, [ind, shift]):
-        for _, r in d.iterrows():
-            ece[(g, r["model"])] = r["macro_ece"]
-            gap[(g, r["model"])] = r["auroc[sex=female]"] - r["auroc[sex=male]"]
+    for g, ev in cells:
+        d = df[df["eval"] == ev].groupby("model").mean(numeric_only=True)
+        for m, r in d.iterrows():
+            ece[(g, m)] = r["macro_ece"]
+            gap[(g, m)] = r["auroc[sex=female]"] - r["auroc[sex=male]"]
     series = [(m, NAME[m] + (" *" if m == "ecg_jepa_multiblock" else ""), C[m]) for m in ORDER if (groups[0], m) in ece]
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4.0))
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.2))
     grouped(axes[0], groups, series, ece, ylim=(0, 0.1), fmt="{:.3f}", ylabel="macro ECE (lower is better)")
     axes[0].set_title("Calibration", fontsize=10, loc="left")
     grouped(axes[1], groups, series, gap, ylim=(-0.02, 0.12), fmt="{:+.2f}", ylabel="AUROC female − male")
@@ -293,7 +296,40 @@ def calibration(analysis_csv, out):
     print("figure written:", out / "shift_calibration.png")
 
 
+def reliability(rel_csv, out):
+    """Reliability diagrams (pooled over the six labels and the repetitions; 15 equal-width confidence bins, bins with
+    fewer than 10 predictions per run dropped) for PTB-XL-trained models: in distribution, CODE-15% raw, CODE-15% aligned."""
+    r = pd.read_csv(rel_csv)
+    r = r[(r["mode"] == "finetuning_linear") & (r.ratio.astype(float) == 100) & (r.train == "harm6_ptbxl")]
+    panels = [("harm6_ptbxl", "PTB-XL test fold (in distribution)"), ("harm6_code15", "CODE-15% 10 s fold, raw input"),
+              ("harm6_code15@center+x0.5", "CODE-15% 10 s fold, offset removed, × 0.5")]
+    panels = [p for p in panels if (r["eval"] == p[0]).any()]
+    if not panels:
+        return
+    fig, axes = plt.subplots(1, len(panels), figsize=(4.3 * len(panels), 4.5), sharey=True)
+    for ax, (ev, title) in zip(np.atleast_1d(axes), panels):
+        ax.plot([0, 1], [0, 1], color="#c3c2b7", lw=1, ls=(0, (4, 3)), zorder=1)
+        for m in ORDER:
+            g = r[(r["eval"] == ev) & (r.model == m)]
+            if g.empty:
+                continue
+            runs = g.seed.nunique()
+            g = g.assign(cw=g.conf * g.n, aw=g.acc * g.n).groupby("bin")[["cw", "aw", "n"]].sum()
+            g = g[g.n >= 10 * runs]
+            ax.plot(g.cw / g.n, g.aw / g.n, color=C[m], lw=2, marker="o", ms=6, mec="#fcfcfb", mew=1.2, label=NAME[m], zorder=3)
+        ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_aspect("equal"); ax.grid(True, axis="x", color="#e8e7e2", lw=0.6)
+        ax.set_xlabel("predicted probability"); ax.set_title(title, fontsize=10, loc="left")
+    np.atleast_1d(axes)[0].set_ylabel("observed frequency of the label")
+    h, l = np.atleast_1d(axes)[0].get_legend_handles_labels()
+    fig.legend(h, l, frameon=False, ncol=len(l), fontsize=8.5, loc="lower center", bbox_to_anchor=(0.5, 0.0), handlelength=1.2, columnspacing=1.4)
+    fig.suptitle("Calibration of PTB-XL-trained models: below the diagonal = over-confident", x=0.01, ha="left", fontsize=10.5)
+    fig.tight_layout(rect=(0, 0.08, 1, 0.95)); fig.savefig(out / "reliability.png", dpi=160); plt.close(fig)
+    print("figure written:", out / "reliability.png")
+
+
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2])
     if len(sys.argv) > 3:
         calibration(sys.argv[3], sys.argv[2])
+    if len(sys.argv) > 4:
+        reliability(sys.argv[4], Path(sys.argv[2]))
