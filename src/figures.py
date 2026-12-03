@@ -14,9 +14,10 @@ import pandas as pd
 # categorical palette (fixed order, validated for CVD): blue, orange, aqua, yellow, magenta
 C = {"s4": "#2a78d6", "ecg_founder": "#eb6834", "ecg_jepa_multiblock": "#1baf7a", "net1d": "#eda100", "cpc": "#e87ba4", "ecg_fm": "#6250d6", "paper": "#c3c2b7"}
 NAME = {"s4": "S4", "ecg_founder": "ECGFounder", "ecg_jepa_multiblock": "ECG-JEPA", "net1d": "Net-1D", "cpc": "ECG-CPC", "ecg_fm": "ECG-FM"}
-ORDER = ["s4", "ecg_founder", "ecg_jepa_multiblock", "net1d", "cpc"]
+ORDER = ["s4", "ecg_founder", "ecg_jepa_multiblock", "net1d", "cpc", "ecg_fm"]
 PAPER = {("ptbxl_all", "s4"): .941, ("ptbxl_all", "ecg_founder"): .934, ("ptbxl_all", "ecg_jepa_multiblock"): .940, ("ptbxl_all", "net1d"): .929, ("ptbxl_all", "cpc"): .949,
-         ("ptbxl_super", "s4"): .932, ("ptbxl_super", "ecg_founder"): .935, ("ptbxl_super", "ecg_jepa_multiblock"): .921, ("ptbxl_super", "net1d"): .924, ("ptbxl_super", "cpc"): .934}
+         ("ptbxl_super", "s4"): .932, ("ptbxl_super", "ecg_founder"): .935, ("ptbxl_super", "ecg_jepa_multiblock"): .921, ("ptbxl_super", "net1d"): .924, ("ptbxl_super", "cpc"): .934,
+         ("ptbxl_all", "ecg_fm"): .927, ("ptbxl_super", "ecg_fm"): .916}
 
 plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#c3c2b7",
                      "axes.grid": True, "axes.grid.axis": "y", "grid.color": "#e8e7e2", "grid.linewidth": 0.6, "axes.axisbelow": True,
@@ -29,10 +30,13 @@ def style_bar(bars):
         b.set_linewidth(0)
 
 
-def grouped(ax, groups, series, values, width=0.18, ylim=(0.5, 1.0), fmt="{:.3f}", ylabel="macro-AUROC (test)", rot=0, lfs=7.5, err=None):
-    """groups: x categories; series: list of (key, label, color); values[(group, key)] -> float or None; err[(group, key)] -> (lo, hi) whiskers."""
+def grouped(ax, groups, series, values, width=0.18, ylim=(0.5, 1.0), fmt="{:.3f}", ylabel="macro-AUROC (test)", rot=0, lfs=7.5, err=None, label_floor=None):
+    """groups: x categories; series: list of (key, label, color); values[(group, key)] -> float or None; err[(group, key)] -> (lo, hi) whiskers;
+    label_floor[(group, key)] -> the value label is placed above this height (used when a reference marker sits above the bar)."""
     xs = range(len(groups))
     n = len(series)
+    if n * (width + 0.02) > 0.9:  # six models: shrink the bars (and the value labels) so that a group still fits its slot
+        width = 0.9 / n - 0.02; lfs = min(lfs, 6.5)
     for i, (key, label, color) in enumerate(series):
         off = (i - (n - 1) / 2) * (width + 0.02)
         vals = [values.get((g, key)) for g in groups]
@@ -45,6 +49,8 @@ def grouped(ax, groups, series, values, width=0.18, ylim=(0.5, 1.0), fmt="{:.3f}
                     lo, hi = err[(g, key)]
                     ax.errorbar(b.get_x() + b.get_width() / 2, v, yerr=[[v - lo], [hi - v]], fmt="none", ecolor="#52514e", elinewidth=0.8, capsize=2)
                     top = hi
+                if label_floor and label_floor.get((g, key)) is not None:
+                    top = max(top, label_floor[(g, key)])
                 ax.text(b.get_x() + b.get_width() / 2, top + 0.004, fmt.format(v), ha="center", va="bottom", fontsize=lfs, color="#52514e", rotation=rot)
     ax.set_xticks(list(xs)); ax.set_xticklabels(groups)
     ax.set_ylim(*ylim); ax.set_ylabel(ylabel)
@@ -90,14 +96,16 @@ def main(csv, out):
         for m in models:
             vals[(g, m)] = val.get((g, m))
     # paper values as hollow markers
-    grouped(ax, groups, series, vals, width=0.16, ylim=(0.85, 0.97))
+    grouped(ax, groups, series, vals, width=0.16, ylim=(0.85, 0.97), label_floor={k: PAPER.get(k) for k in vals})
     n = len(series)
+    w = 0.16 if n * 0.18 <= 0.9 else 0.9 / n - 0.02  # same bar width as grouped()
     for gi, g in enumerate(groups):
         for i, m in enumerate(models):
-            off = (i - (n - 1) / 2) * (0.16 + 0.02)
-            ax.plot(gi + off, PAPER[(g, m)], marker="_", ms=14, mew=2, color="#0b0b0b", ls="none")
+            off = (i - (n - 1) / 2) * (w + 0.02)
+            if vals.get((g, m)) is not None:
+                ax.plot(gi + off, PAPER[(g, m)], marker="_", ms=14 if n <= 5 else 11, mew=2, color="#0b0b0b", ls="none")
     ax.plot([], [], marker="_", ms=12, mew=2, color="#0b0b0b", ls="none", label="paper (Table 4)")
-    legend_below(ax, 5)
+    legend_below(ax, 4 if n > 5 else 5)
     ax.set_xticklabels(["PTB-XL all (71 labels)", "PTB-XL super (5 labels)"])
     ax.set_title("Reproduction: fine-tuning on PTB-XL, ours vs paper", loc="left", fontsize=11)
     fig.tight_layout(); fig.savefig(out / "reproduction_ptbxl.png", dpi=160); plt.close(fig)
@@ -113,9 +121,9 @@ def main(csv, out):
     models = [m for m in ORDER if any(vals.get((e, m)) for e in evals)]
     lab = {"harm6_ptbxl": "PTB-XL\n(Germany)", "harm6_code15": "CODE-15%\n(Brazil)", "harm6_sph": "SPH\n(China)", "harm6_chapman": "Chapman\n(China)",
            "harm6_cpsc2018": "CPSC2018\n(China)", "harm6_cpsc_extra": "CPSC-Extra\n(China)", "harm6_georgia": "Georgia\n(USA)", "harm6_ningbo": "Ningbo\n(China)"}
-    fig, ax = plt.subplots(figsize=(max(6, 1.6 * len(evals) + 2), 4.2))
+    fig, ax = plt.subplots(figsize=(max(6, (1.6 if len(models) <= 5 else 2.3) * len(evals) + 2), 4.2))
     grouped(ax, evals, [(m, NAME[m], C[m]) for m in models], vals, width=0.18, ylim=(0.5, 1.02), err=err)
-    legend_below(ax, 5)
+    legend_below(ax, len(models))
     ax.set_xticklabels([("PTB-XL\n(in-distribution)" if e == "harm6_ptbxl" else lab.get(e, e)) for e in evals])
     nrep = int(h6.groupby(["eval", "model"]).size().max())
     ax.set_title(f"Cross-domain transfer: trained on PTB-XL (Germany), 6 shared labels, no re-training (mean of {nrep} runs, whiskers = range)", loc="left", fontsize=10)
@@ -175,9 +183,9 @@ def main(csv, out):
                 k, v = tok.split(":"); vals[(k, r.model)] = float(v)
             vals[("macro", r.model)] = r.macro_auroc
         models = [m for m in ORDER if ("macro", m) in vals]
-        fig, ax = plt.subplots(figsize=(8.5, 4.4))
+        fig, ax = plt.subplots(figsize=(8.5 if len(models) <= 5 else 10.0, 4.4))
         grouped(ax, ["macro"] + labels, [(m, NAME[m], C[m]) for m in models], vals, width=0.18, ylim=(0.5, 1.0), fmt="{:.2f}", ylabel="AUROC (test)", rot=90, lfs=7)
-        legend_below(ax, 5)
+        legend_below(ax, len(models))
         ax.set_xticklabels(["macro"] + labels)
         ax.set_title("Unseen task: acute coronary syndrome, Chongqing 2026 (patient-level split, n test = 946)", loc="left", fontsize=10.5)
         fig.tight_layout(); fig.savefig(out / "acs_chongqing.png", dpi=160); plt.close(fig)
@@ -200,7 +208,7 @@ def alignment(df, out):
     if f[f["eval"] == conds[-1][0]].empty:
         return
     ind = df[(df["mode"] == "finetuning_linear") & (rat == 100) & (df.train == "harm6_code15") & (df["eval"] == "harm6_code15")]
-    models = [m for m in ORDER + ["ecg_fm"] if (f[f["eval"] == conds[-1][0]].model == m).any()]
+    models = [m for m in ORDER if (f[f["eval"] == conds[-1][0]].model == m).any()]
     fig, ax = plt.subplots(figsize=(9.4, 4.9))
     if len(ind):
         lo, hi = ind.macro_auroc.min(), ind.macro_auroc.max()
