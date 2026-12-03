@@ -22,7 +22,7 @@ Repetitions (2026-11-13, three independent runs per model on PTB-XL-all): run-to
 
 ![Chongqing ACS per label](../figures/acs_chongqing.png)
 
-Means over independent repetitions (three runs for ECG-CPC, S4, ECGFounder and Net-1D; two for ECG-JEPA). Individual macro-AUROC values in brackets.
+Means over independent repetitions (three runs for ECG-CPC, S4, ECGFounder and Net-1D; two for ECG-JEPA at the time of this table; its third run, 0.835, brings the mean to 0.828, see the six-model table in the report and the paired comparisons). Individual macro-AUROC values in brackets. ECG-FM (0.856, one run) is in its own section below.
 
 | Model | macro-AUROC (runs) | AUPRC | STEMI | NSTEMI | UA | OMI | AMI | CTO |
 |---|---|---|---|---|---|---|---|---|
@@ -386,6 +386,17 @@ CPSC-Extra is the mean ± std over three independent runs (individual values: EC
 Status 2026-11-09: all 35 cells of paper Table 4 (finetuning, 5 models × 7 open datasets) reproduced; 31 of 35 within ±0.01 of the paper. The exceptions are on CPSC-Extra (3.4k records) and Net-1D Georgia (0.900 vs 0.884). The CPSC-Extra three-run check (2026-11-08/09) shows the FM gap is systematic, not seed noise: run-to-run std is ≤0.004 for the FMs, yet ECG-CPC sits 0.030 below the paper (0.868 vs 0.898), ECG-JEPA 0.014 below (0.883 vs 0.897) and ECGFounder 0.017 below (0.889 vs 0.906), while S4 matches (0.846 vs 0.852) and Net-1D is now *above* the paper (0.836 vs 0.818; its first run, 0.814, was the one unstable repetition, range 0.034). Net effect: on CPSC-Extra the paper's FM-over-S4 margin (0.046–0.054) shrinks to 0.022–0.043 in our hands and the Net-1D–S4 gap closes. Possible causes we cannot settle from the released code: the paper's CPSC-Extra label filter/class count (we use the upstream default `min_cnt=10`), or a different number of repetitions behind the paper's CPSC-Extra cells. Reported as the one unresolved discrepancy of the reproduction. Ningbo: all five runs crashed because the upstream model init hardcodes 68 classes while the upstream preprocessing (min_cnt=10) yields 66 labels on the PhysioNet-2021 Ningbo release; `src/patch_upstream.py` now takes the class count from `lbl_itos.pkl` (documented deviation, re-queued 2026-11-06).
 
 CPSC2018 note: the upstream `setup_dataset` branch for cpsc2018 is broken (indexes a `labels` column that its own preprocessing never writes, and passes the lbl_itos dict to `multihot_encode`); the first three runs crashed with `KeyError: 'labels'`. `src/patch_upstream.py` now gives cpsc2018 the same handling as georgia/cpsc_extra (`label_filtered`, 9 classes, matching `num_classes = 9` in the upstream model init), which is the only reading consistent with the paper's 9-class CPSC2018 task. Documented deviation.
+
+### Data integrity of Ningbo, CPSC2018 and CPSC-Extra (found 2026-12-03)
+
+While compiling the dataset table of the final report: the preprocessed Ningbo set has 24,628 records, the PhysioNet 2021 release 34,905. The preprocessing log of 2026-11-03 (job 365376, the re-preprocessing after the second Lustre failure) shows 10,209 Ningbo records skipped as unreadable ("is corrupt", any exception of `wfdb.rdsamp`) plus 68 with NaNs; job 365375 skipped 72 CPSC2018 records (6,805 of 6,877 kept) and 76 CPSC-Extra records (3,377 of 3,453). The earlier preprocessing of CPSC2018, CPSC-Extra and Georgia (2026-10-30) had skipped none. Georgia (10,338 = 10,344 − 6 NaN), Chapman, SPH, PTB-XL, CODE-15%, SaMi-Trop, CODE-test and Chongqing are complete. The raw files were on the Lustre volume that is no longer mounted, so the cause cannot be inspected any more.
+
+Consequences:
+
+- Every Ningbo number in this file (in-distribution row, harm6 target column, source matrix) is computed on 71 % of the dataset; CPSC2018 on 99 %, CPSC-Extra on 98 %.
+- "Upstream hardcodes 68 Ningbo classes, the preprocessing yields 66" was reported as an upstream bug. With 29 % of the records missing, two rare classes falling below `min_cnt = 10` is the likelier explanation; it is no longer listed as an upstream fault (README, report).
+- The CPSC-Extra discrepancy with the paper (FMs 0.014–0.030 low) was measured on the incomplete copy; whether the 76 missing records matter (they can change the set of classes above the minimum count) is open until the re-run.
+- Action: `cluster/redownload_cinc.sh` (job 454060) downloads the three sets into `data/raw_home/` and verifies every file against PhysioNet's SHA256SUMS. Then: preprocess into new directories, compare record and class counts, re-run the affected in-distribution trainings and harm6 evaluations at the end of the GPU queue.
 
 ## Calibration, confidence intervals and subgroups (all runs; `src/analysis.py --auto`, `notes/analysis_2026-11-16.csv`, 388 runs)
 

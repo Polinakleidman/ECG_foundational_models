@@ -7,3 +7,4 @@ __pycache__/
 .DS_Store
 cluster/queue.txt
 cluster/queue.done
+report/report.md
