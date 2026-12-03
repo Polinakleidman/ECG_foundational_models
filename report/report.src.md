@@ -65,9 +65,9 @@ Only data that can be downloaded without a credentialing process are used (Table
 | Ningbo [11] | China | 24,628 † | 500 Hz | 2,460 | training, evaluation |
 | CPSC2018, CPSC-Extra [11] | China | 6,805 †, 3,377 † | 500 Hz | 686, 344 | training, evaluation |
 | Georgia [11] | USA | 10,338 | 500 Hz | 1,037 | training, evaluation |
-| Chongqing ACS [12] | China | 17,958 | 500 Hz | 946 | acute coronary syndrome |
+| Chongqing ACS [12] | China | 17,958 ¶ | 500 Hz | 946 | acute coronary syndrome |
 
-† Incomplete copies, see Section 2.5.
+† Incomplete copies, see Section 2.5. ¶ The labelled part of the 19,955 released recordings.
 
 ## 2.3 Training and evaluation protocol
 
@@ -202,7 +202,7 @@ A smaller calibration error does remain under transfer. From SPH and Chapman the
 
 ## 5.1 Acute coronary syndrome
 
-The Chongqing dataset [12] was published in 2026, after all checkpoints: ten-second ECGs of patients who underwent coronary angiography, labelled from the discharge diagnosis and the angiogram. The six labels are ST-elevation and non-ST-elevation myocardial infarction (STEMI, NSTEMI), unstable angina (UA), acute myocardial infarction (AMI, the union of the first two), acute occlusion of the culprit vessel (OMI) and chronic total occlusion (CTO). Models are trained and tested on a patient-level split.
+The Chongqing dataset [12] was published in 2026, after all checkpoints: ten-second ECGs of patients who underwent coronary angiography, labelled from the discharge diagnosis and the angiogram. The six labels are ST-elevation and non-ST-elevation myocardial infarction (STEMI, NSTEMI), unstable angina (UA), acute myocardial infarction (AMI, the union of the first two), occlusion myocardial infarction (OMI, an acutely occluded culprit vessel) and chronic total occlusion (CTO). Models are trained and tested on a patient-level split.
 
 **Table 9.** Chongqing acute coronary syndrome, six labels, test n = 946.
 
@@ -263,7 +263,7 @@ The benchmark of Al-Masud et al. reproduces. Extended to transfer between datase
 9. H. Liu et al. A large-scale multi-label 12-lead electrocardiogram database with standardized diagnostic statements. Scientific Data 9, 272, 2022.
 10. J. Zheng et al. A 12-lead electrocardiogram database for arrhythmia research covering more than 10,000 patients. Scientific Data 7, 48, 2020.
 11. M. A. Reyna et al. Will two do? Varying dimensions in electrocardiography: the PhysioNet/Computing in Cardiology Challenge 2021. Computing in Cardiology, 2021.
-12. Du et al. Twelve-lead ECG dataset of patients undergoing coronary angiography, First Affiliated Hospital of Chongqing Medical University. 2026; data: figshare 29925314. [full reference to be completed]
+12. X. Du, Y. Liu, L. Wang, W. He, G. Bin, G. Deng, J. Yang. A large-scale 12-lead electrocardiogram dataset for acute coronary syndrome prediction containing 19,955 ECGs. Scientific Data, 2026. doi:10.1038/s41597-026-07278-0; data: doi:10.6084/m9.figshare.29925314.
 
 # Appendix A. Label mapping
 

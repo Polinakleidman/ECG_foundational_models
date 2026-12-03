@@ -121,6 +121,7 @@ Only openly downloadable data are used; MIMIC-IV-ECG is not.
 - Al-Masud, Lopez Alcaraz, Strodthoff. Benchmarking ECG Foundational Models: A Reality Check Across Clinical Tasks. ICLR 2026. arXiv:2509.25095.
 - Wagner et al. PTB-XL, a large publicly available electrocardiography dataset. Scientific Data, 2020.
 - Ribeiro et al. Automatic diagnosis of the 12-lead ECG using a deep neural network. Nature Communications, 2020 (CODE, CODE-test).
-- McKeen et al. ECG-FM: an open electrocardiogram foundation model. 2025.
+- McKeen et al. ECG-FM: an open electrocardiogram foundation model. JAMIA Open, 2025. arXiv:2408.05178.
 - Li et al. An electrocardiogram foundation model built on over 10 million recordings (ECGFounder). NEJM AI, 2025.
-- Kim. Learning general representation of 12-lead electrocardiogram with a joint-embedding predictive architecture (ECG-JEPA). 2024.
+- Kim. Learning general representation of 12-lead electrocardiogram with a joint-embedding predictive architecture (ECG-JEPA). arXiv:2410.08559, 2024.
+- Du et al. A large-scale 12-lead electrocardiogram dataset for acute coronary syndrome prediction containing 19,955 ECGs. Scientific Data, 2026. doi:10.1038/s41597-026-07278-0.
