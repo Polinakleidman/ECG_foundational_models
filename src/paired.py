@@ -14,11 +14,15 @@ ROOT = Path("/home/polina.kleidman/ecg-fm-ood")
 sys.path.insert(0, str(ROOT / "src"))
 from analysis import load_run  # noqa: E402
 
-MODELS = ["ecg_founder", "ecg_jepa_multiblock", "cpc", "s4", "net1d"]
-NAME = {"ecg_founder": "ECGFounder", "ecg_jepa_multiblock": "ECG-JEPA", "cpc": "ECG-CPC", "s4": "S4", "net1d": "Net-1D"}
+MODELS = ["ecg_founder", "ecg_jepa_multiblock", "ecg_fm", "cpc", "s4", "net1d"]
+NAME = {"ecg_founder": "ECGFounder", "ecg_jepa_multiblock": "ECG-JEPA", "ecg_fm": "ECG-FM", "cpc": "ECG-CPC", "s4": "S4", "net1d": "Net-1D"}
 GROUPS = [("acs_chongqing", None, "ACS Chongqing (in distribution)"),
           ("harm6_ptbxl", None, "harm6 PTB-XL (in distribution)"),
           ("harm6_ptbxl", "harm6_code15", "harm6 PTB-XL -> CODE-15% (shift)"),
+          ("harm6_ptbxl", "harm6_code15@center", "harm6 PTB-XL -> CODE-15%, per-crop offset removed"),
+          ("harm6_ptbxl", "harm6_code15@center+x0.5", "harm6 PTB-XL -> CODE-15%, offset removed and amplitude x 0.5"),
+          ("harm6_ptbxl", "harm6_code_testall", "harm6 PTB-XL -> CODE-test (cardiologist labels), raw"),
+          ("harm6_ptbxl", "harm6_code_testall@zs", "harm6 PTB-XL -> CODE-test, per-crop z-score"),
           ("harm6_ptbxl", "harm6_georgia", "harm6 PTB-XL -> Georgia (shift)"),
           ("ptbxl_all", None, "PTB-XL all (reproduction)")]
 
@@ -39,10 +43,22 @@ def main(B=2000):
                     p, y, _ = load_run(d); preds.setdefault(m, []).append((p, y))
         if len(preds) < 2:
             continue
+        # models with a longer crop (ECG-JEPA 10 s, ECG-FM 5 s) drop short records on mixed-length test sets; the paired
+        # comparison needs identical records, so keep the largest group of models that share one test set
+        by_n = {}
+        for m in preds:
+            by_n.setdefault(preds[m][0][1].shape[0], []).append(m)
+        keep = max(by_n.values(), key=len)
+        dropped = [NAME[m] for m in preds if m not in keep]
+        preds = {m: preds[m] for m in keep}
+        if len(preds) < 2:
+            continue
         y0 = next(iter(preds.values()))[0][1]
         for m in preds:
             for p, y in preds[m]:
                 assert y.shape == y0.shape and (y == y0).all(), f"test sets differ for {m} in {title}"
+        if dropped:
+            print(f"\n(not comparable in '{title}', different test records: {', '.join(dropped)})")
         n = len(y0); idxs = [rng.integers(0, n, n) for _ in range(B)]
         score = {m: np.array([np.mean([macro(y, p, idx) for p, y in preds[m]]) for idx in idxs]) for m in preds}
         point = {m: np.mean([macro(y, p, np.arange(n)) for p, y in preds[m]]) for m in preds}

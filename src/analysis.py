@@ -100,6 +100,17 @@ def bootstrap_ci(fn, y, p, n=1000, seed=0):
     return float(np.nanpercentile(vals, 2.5)), float(np.nanpercentile(vals, 97.5))
 
 
+def bootstrap_cis(y, p, n=1000, seed=0):
+    """95 % percentile intervals of macro-AUROC and macro-AUPRC from the same resamples of test records."""
+    rng = np.random.default_rng(seed)
+    a, b = [], []
+    for _ in range(n):
+        i = rng.integers(0, len(y), len(y))
+        a.append(macro_auroc(y[i], p[i])[0]); b.append(macro_auprc(y[i], p[i]))
+    q = lambda v: (float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5)))  # noqa: E731
+    return q(a), q(b)
+
+
 # ----------------------------------------------------------------------------- loading
 def latest_npz(run_dir: Path):
     files = sorted(run_dir.glob("predictions/*/agg/test_0_epoch_*_agg.npz"))
@@ -113,15 +124,24 @@ def load_run(run_dir: Path):
     return to_prob(z["preds"]), np.asarray(z["targs"], dtype=np.float64), [str(s) for s in z["lbl_itos"]]
 
 
-def test_metadata(proc_dir: Path, dataset: str):
-    """Replay the upstream test-split selection to get age/sex per test row (same order as preds)."""
-    df = pd.read_pickle(proc_dir / "df_memmap.pkl")
+def test_metadata(proc_dir: Path, dataset: str, n_expected: int | None = None):
+    """Replay the upstream test-split selection to get age/sex per test row (same order as preds).
+
+    The dataloader silently drops records shorter than the model's crop (2.5 s for most models, 5 s for ECG-FM, 10 s for
+    ECG-JEPA), so on the "<ds>all" variants with mixed record lengths the number of test rows depends on the model.
+    With n_expected, the minimum-length cut that reproduces the number of prediction rows is used."""
+    full = pd.read_pickle(proc_dir / "df_memmap.pkl")
     min_len = {"cpsc2018": 5000, "cpsc_extra": 5000, "georgia": 5000, "ningbo": 5000, "code15": 4000, "code_test": 4000}
-    if dataset in min_len and "data_length" in df.columns:  # "<ds>all" = no length filter (see harm6.prepare)
-        df = df[df["data_length"] >= min_len[dataset]]
-    if dataset.startswith("code15"):
-        df = df[df.strat_fold >= 0]
-    df = df[df.strat_fold == df.strat_fold.max()].copy()
+    cuts = [min_len[dataset]] if dataset in min_len else [0]  # "<ds>all" = no length filter (see harm6.prepare)
+    if n_expected is not None:
+        cuts += [c for c in (0, 1000, 1250, 2000, 2500, 4000, 5000) if c not in cuts]
+    for cut in cuts:
+        df = full[full["data_length"] >= cut] if cut and "data_length" in full.columns else full
+        if dataset.startswith("code15"):
+            df = df[df.strat_fold >= 0]
+        df = df[df.strat_fold == df.strat_fold.max()].copy()
+        if n_expected is None or len(df) == n_expected:
+            break
     out = pd.DataFrame(index=range(len(df)))
     out["age"] = pd.to_numeric(df["age"].values, errors="coerce") if "age" in df else np.nan
     sex = df["sex"].astype(str).str.lower().values if "sex" in df else np.array(["unknown"] * len(df))
@@ -156,13 +176,14 @@ def infer_proc(run_dir: Path):
 def analyse(run_dir: Path, proc_dir: Path | None, dataset: str | None, n_boot=1000):
     p, y, labels = load_run(run_dir)
     m_auc, per_label = macro_auroc(y, p, labels)
-    res = {"run": str(run_dir), "n_test": int(len(y)), "labels": labels,
-           "macro_auroc": m_auc, "macro_auroc_ci": bootstrap_ci(lambda a, b: macro_auroc(a, b)[0], y, p, n_boot),
-           "macro_auprc": macro_auprc(y, p), "ece": ece(y, p), "per_label_auroc": per_label,
+    ci_auc, ci_ap = bootstrap_cis(y, p, n_boot)
+    res = {"run": str(run_dir), "n_test": int(len(y)), "labels": labels, "n_boot": int(n_boot),
+           "macro_auroc": m_auc, "macro_auroc_ci": ci_auc,
+           "macro_auprc": macro_auprc(y, p), "macro_auprc_ci": ci_ap, "ece": ece(y, p), "per_label_auroc": per_label,
            "macro_ece": per_label_ece(y, p, labels)[0], "per_label_ece": per_label_ece(y, p, labels)[1],
            "reliability": reliability(y, p)}
     if proc_dir is not None and dataset is not None:
-        meta = test_metadata(proc_dir, dataset)
+        meta = test_metadata(proc_dir, dataset, n_expected=len(y))
         if len(meta) != len(y):
             res["subgroup_warning"] = f"metadata rows {len(meta)} != predictions {len(y)}; subgroup analysis skipped"
         else:
