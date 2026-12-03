@@ -11,6 +11,8 @@ ROOT=/home/polina.kleidman/ecg-fm-ood
 Q=$ROOT/cluster/queue.txt; DONE=$ROOT/cluster/queue.done; MAXJ=${MAXJ:-4}
 touch $Q $DONE
 while true; do
+  # no submissions while the home directory cannot be written (quota): jobs would die at start and the queue would be lost
+  if ! ( echo ok > $ROOT/cluster/.wtest ) 2>/dev/null; then sleep 300; continue; fi
   n=$(squeue -u $USER -h -p cscc-gpu-p | wc -l)
   if [ "$n" -lt "$MAXJ" ]; then
     # python picks the first eligible line, prints "<idx>|<status>|<line>" (status: run|eval|done)
@@ -62,10 +64,16 @@ EOF
       esac
       case "$status:$out" in run:*Submitted*|eval:*Submitted*|done:*)
         python3 - "$Q" "$DONE" "$idx" <<'EOF'
-import sys
+import os, sys
 q, d, i = sys.argv[1], sys.argv[2], int(sys.argv[3])
-lines = open(q).read().splitlines(); open(d, "a").write(lines[i] + "\n"); del lines[i]
-open(q, "w").write("\n".join(lines) + ("\n" if lines else ""))
+lines = open(q).read().splitlines()
+with open(d, "a") as f:
+    f.write(lines[i] + "\n")
+del lines[i]
+# atomic update: on 2026-12-03 the home quota filled up, open(q, "w") truncated the queue and the write failed -> 82 lines lost
+with open(q + ".tmp", "w") as f:
+    f.write("\n".join(lines) + ("\n" if lines else "")); f.flush(); os.fsync(f.fileno())
+os.replace(q + ".tmp", q)
 EOF
         continue;;
       esac

@@ -96,4 +96,10 @@ ${WRAP:-} python main_lite.py $D $M \
   --epochs 100 --modality ecg --lr 0.001 --batch-size 64 \
   --finetune --eval-mode $EVAL_MODE \
   --output-path $RUN/outputs --prediction-path $RUN/predictions --export-predictions $EXTRA
-echo "EXIT $?"
+rc=$?; echo "EXIT $rc"
+# last.ckpt (last epoch) is never read again: evaluations load best_model.ckpt and runs are not resumed. Drop it once the
+# test predictions are exported; 62 GB of these files filled the home quota on 2026-12-03. Kept for the ACS runs, where
+# the best-validation checkpoint can be a very early epoch and the last epoch is a useful comparison.
+if [ $rc -eq 0 ] && ls $RUN/predictions/*/agg/*.npz >/dev/null 2>&1 && [ "$DATASET" != acs_chongqing ]; then
+  rm -f $RUN/outputs/version_*/last.ckpt
+fi
