@@ -56,11 +56,14 @@ EOF
     if [ -n "$sel" ]; then
       idx=${sel%%|*}; rest=${sel#*|}; status=${rest%%|*}; line=${rest#*|}
       set -- $line
-      EXC=""; [ -s $ROOT/cluster/bad_nodes.txt ] && EXC="--exclude=$(sort -u $ROOT/cluster/bad_nodes.txt | paste -sd,)"  # nodes with a broken GPU driver
+      EXC=""; [ -s $ROOT/cluster/bad_nodes.txt ] && EXC="--exclude=$(sort -u $ROOT/cluster/bad_nodes.txt | paste -sd,)"  # nodes with a broken GPU driver, or with a slow home mount (gpu-55, 2026-12-04)
+      # Time limits below the script defaults (12 h training, 4 h evaluation): when the partition is full, short jobs are
+      # backfilled into gaps. Evaluations take 5-15 min; trainings take up to 2 h except ECG-JEPA, Ningbo and Chagas.
       case $status in
         done) echo "$(date +%H:%M) skip done: $line";;
-        eval) shift; out=$(sbatch $EXC --job-name=x_${1}_${3} $ROOT/cluster/eval_bench.sh "$@" 2>&1); echo "$(date +%H:%M) $out <- $line";;
-        run)  out=$(sbatch $EXC --job-name=${1}_${2}_${3:0:4} $ROOT/cluster/run_bench.sh "$@" 2>&1); echo "$(date +%H:%M) $out <- $line";;
+        eval) shift; out=$(sbatch $EXC --time=01:30:00 --job-name=x_${1}_${3} $ROOT/cluster/eval_bench.sh "$@" 2>&1); echo "$(date +%H:%M) $out <- $line";;
+        run)  case "$1:$2" in ecg_jepa_multiblock:*|*:ningbo*|*:chagas*) TL="";; *) TL="--time=04:00:00";; esac
+              out=$(sbatch $EXC $TL --job-name=${1}_${2}_${3:0:4} $ROOT/cluster/run_bench.sh "$@" 2>&1); echo "$(date +%H:%M) $out <- $line";;
       esac
       case "$status:$out" in run:*Submitted*|eval:*Submitted*|done:*)
         python3 - "$Q" "$DONE" "$idx" <<'EOF'
