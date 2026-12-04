@@ -115,7 +115,7 @@ Table 4 gives the six-label macro-AUROC of the models fine-tuned on PTB-XL, on t
 
 ‡ ECG-JEPA takes 10 s input and is scored on the 287 ten-second CODE-test records only. CODE-15%, Chapman and Ningbo were part of ECG-JEPA's pretraining data; Chapman, Ningbo, Georgia, CPSC2018 and CPSC-Extra part of ECG-FM's.
 
-On four targets (SPH, Chapman, Ningbo, Georgia) every model reaches 0.97–0.99 and the models differ by at most 0.02. The two CPSC sets are harder (0.86–0.95), for pretrained and from-scratch models alike. The two Brazilian sets are different. On the CODE-15% fold S4 drops to 0.829 and Net-1D to 0.699, with large variation between runs (S4: 0.768, 0.849, 0.870), while ECGFounder keeps 0.916 and ECG-FM and ECG-JEPA 0.97–0.98. The paired bootstrap separates every pair of models on this fold. CODE-test shows the same ordering with smaller gaps.
+On four targets (SPH, Chapman, Ningbo, Georgia) every model reaches 0.97–0.99 and the models differ by at most 0.02. The two CPSC sets are harder (0.86–0.95), for pretrained and from-scratch models alike. The two Brazilian sets are different. On the CODE-15% fold S4 drops to 0.829 and Net-1D to 0.699, with large variation between runs (S4: 0.768, 0.849, 0.870), while ECGFounder keeps 0.916 and ECG-FM and ECG-JEPA 0.97–0.98. The paired bootstrap separates every pair of models on this fold except the two at the top: ECG-JEPA and ECG-FM differ by 0.006 (95 % interval [−0.001, 0.014]). CODE-test shows the same ordering with smaller gaps.
 
 The pattern does not depend on the training source (Table 6b, rows "raw"): trained on SPH, the from-scratch models fall to 0.63–0.66 on CODE-15% and ECGFounder stays at 0.94. For most of the project this was its central result: pretrained encoders are robust to a shift that breaks models trained from scratch, whatever the source dataset.
 
@@ -179,16 +179,16 @@ Three further observations support the interpretation.
 \toprule
 Test input & Significant differences & Not separable \\
 \midrule
-CODE-15\%, raw & every pair: ECG-JEPA $>$ ECG-FM (+0.009 [0.000, 0.021]) $>$ ECGFounder (+0.057) $>$ ECG-CPC (+0.033) $>$ S4 (+0.054) $>$ Net-1D (+0.129) & none \\
-CODE-15\%, crop mean removed (ECG-FM not yet evaluated) & ECG-JEPA $>$ ECG-CPC (+0.008 [0.000, 0.018]); S4 $>$ Net-1D (+0.015 [0.000, 0.039]) & ECG-JEPA, ECGFounder and S4 (differences $\le$ 0.004); all other pairs \\
-CODE-test, raw (without ECG-JEPA) & ECG-FM $>$ ECGFounder (+0.015) $>$ ECG-CPC (+0.026) $>$ S4 (+0.018 [0.000, 0.040]) & S4 and Net-1D; ECG-CPC and Net-1D \\
-CODE-test, per-crop z-score (without ECG-JEPA, ECG-FM) & ECGFounder, S4, Net-1D $>$ ECG-CPC (+0.004 to +0.005) & ECGFounder, S4 and Net-1D (differences $\le$ 0.001) \\
+CODE-15\%, raw & ECG-JEPA (+0.066) and ECG-FM (+0.060) $>$ ECGFounder $>$ ECG-CPC (+0.033) $>$ S4 (+0.054) $>$ Net-1D (+0.129) & ECG-JEPA and ECG-FM (+0.006 [$-$0.001, 0.014]) \\
+CODE-15\%, crop mean removed & ECG-JEPA $>$ ECG-CPC (+0.008 [0.000, 0.018]) and $>$ ECG-FM (+0.009 [0.000, 0.020]); S4 $>$ Net-1D (+0.015 [0.000, 0.039]) & ECG-JEPA, ECGFounder and S4 (differences $\le$ 0.004); all other pairs, including ECG-FM against ECGFounder, S4, ECG-CPC and Net-1D \\
+CODE-test, raw (without ECG-JEPA) & ECG-FM $>$ ECGFounder (+0.016) $>$ ECG-CPC (+0.026) $>$ S4 (+0.018 [0.000, 0.040]) & S4 and Net-1D; ECG-CPC and Net-1D \\
+CODE-test, per-crop z-score (without ECG-JEPA) & ECGFounder, S4, Net-1D $>$ ECG-CPC (+0.004 to +0.005) & ECGFounder, S4 and Net-1D (differences $\le$ 0.001); ECG-FM and every other model (differences $\le$ 0.003) \\
 \bottomrule
 \end{tabular}
 \end{center}
 ```
 
-On raw input the ranking is fully resolved, and it places the FMs above the models trained from scratch. With the offset removed, S4 trained from scratch on 17,418 PTB-XL records cannot be distinguished from ECGFounder, pretrained on 10.7 million ECGs, on either Brazilian test set.
+On raw input the ranking is resolved below the top pair, and it places the FMs above the models trained from scratch. With the offset removed, S4 trained from scratch on 17,418 PTB-XL records cannot be distinguished from ECGFounder, pretrained on 10.7 million ECGs, on either Brazilian test set, and ECG-FM, the model least affected by the offset, cannot be distinguished from S4 either (+0.005 in favour of S4 on CODE-15%, interval [−0.003, 0.014]).
 
 ## 4.6 Calibration and subgroups under the shift
 
