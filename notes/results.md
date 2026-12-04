@@ -148,7 +148,7 @@ Three checks of the one result that carried the cross-domain story so far (PTB-X
 | Ningbo (China) | 1500 | 10.0 | 0.006 | 0.177 | 0.169 | 0.96 | 2.16 % |
 | Chongqing (China) | 946 | 10.0 | 0.000 | 0.159 | 0.159 | 0.81 | 0.06 % |
 
-- Nine datasets from Germany, China and the USA, recorded on different devices, agree with each other: QRS amplitude 0.81–0.96 mV in lead II, baseline offset ≤ 0.007 mV. Country and device are not visible at this level.
+- Eight datasets from Germany, China and the USA, recorded on different devices, agree with each other: QRS amplitude 0.81–0.96 mV in lead II, baseline offset ≤ 0.007 mV. Country and device are not visible at this level.
 - Every dataset from the Brazilian TNMG network has **about twice the amplitude** (1.5–1.9 mV). A population does not have twice the QRS voltage; this is a gain convention of the export.
 - The 10 s CODE-15% records additionally carry a **DC offset of about 1 mV** (99.2 % of all 131,954 ten-second records exceed 0.5 mV in at least one lead; 9.2 % of the 213,155 seven-second records do) and are low-passed (0.06 % of the power above 40 Hz, against 0.3–2 % in the other datasets; only Chongqing is filtered as hard). SaMi-Trop sits in between on the offset (0.52 mV).
 - The upstream protocol keeps only records ≥ 4000 samples, so the benchmark's CODE-15% test fold (n = 1361) consists entirely of the offset-carrying 10 s records. The earlier all-lengths ablation (Net-1D 0.896 on all records vs 0.699 on the 10 s fold) was this effect.

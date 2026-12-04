@@ -83,7 +83,7 @@ Confidence intervals are 95 % percentile intervals from 1000 bootstrap resamples
 
 Deviations from the paper's protocol: (i) training on CODE-15% uses 10 of its 98 training folds (13,455 records after the benchmark's length filter) and 50 epochs, because the full set does not fit the 12-hour job limit of the cluster; the test fold is the paper's; (ii) label efficiency is measured at 1, 5, 10 and 25 % of the labels; (iii) a storage failure on the cluster left 10,209 of 34,905 Ningbo records, 72 of 6,877 CPSC2018 records and 76 of 3,453 CPSC-Extra records unreadable when the data were preprocessed, so the results on these three datasets are computed on the remaining records. A complete copy has since been downloaded and verified against the PhysioNet checksums (Ningbo 34,808 usable records, CPSC2018 6,877, CPSC-Extra 3,453). The re-run of the affected cells on it is in progress; the tables of this version still show the incomplete copies.
 
-In total the study comprises about 700 runs (163 trainings, the rest evaluations of stored checkpoints) on single A100 GPUs.
+In total the study comprises about 780 runs (174 trainings, the rest evaluations of stored checkpoints) on single A100 GPUs.
 
 # 3 Reproduction
 
@@ -133,11 +133,13 @@ Before accepting that reading I measured what the models receive. Table 5 gives 
 | CODE-test | 7.3 s (median) | 0.005 | 1.73 |
 | SaMi-Trop | 10.2 s | **0.521** | 1.51 |
 
-Nine datasets from three countries and many devices agree with each other. The Brazilian recordings, which all come from the Telehealth Network of Minas Gerais, differ in two ways. Their amplitude is about twice as large, which is an export convention and not physiology. And the records exported with a length of 10 s carry a constant offset of about 1 mV per lead: 99.2 % of the 131,954 ten-second CODE-15% records exceed 0.5 mV in at least one lead, against 9.2 % of the 213,155 seven-second records. The benchmark keeps only records of at least 4000 samples, so its CODE-15% test fold (n = 1,361) consists entirely of offset-carrying records. A healthy QRS complex is about 1 mV high; the models were asked to read recordings shifted by the height of the signal they look for.
+Eight datasets from three countries and many devices agree with each other. The Brazilian recordings, which all come from the Telehealth Network of Minas Gerais, differ in two ways. Their amplitude is about twice as large, which is an export convention and not physiology. And the records exported with a length of 10 s carry a constant offset of about 1 mV per lead: 99.2 % of the 131,954 ten-second CODE-15% records exceed 0.5 mV in at least one lead, against 9.2 % of the 213,155 seven-second records. The benchmark keeps only records of at least 4000 samples, so its CODE-15% test fold (n = 1,361) consists entirely of offset-carrying records. A healthy QRS complex is about 1 mV high; the models were asked to read recordings shifted by the height of the signal they look for. Figure 1 shows one typical record of each kind.
+
+![Lead II of one typical test record per group (the record closest to the group medians of baseline offset and amplitude), four seconds from the middle of the record, in millivolts as the models receive it. The dashed grey line marks zero.](../figures/offset_example.png){width=100%}
 
 ## 4.3 Removing the offset removes the shift
 
-If the offset is the cause, removing it must restore the models. I evaluated the stored PTB-XL checkpoints again, changing only the input: each test crop is transformed before it reaches the network, and no label or statistic of the target labels is used. Five transformations separate the candidate causes (Table 6a and Figure 1).
+If the offset is the cause, removing it must restore the models. I evaluated the stored PTB-XL checkpoints again, changing only the input: each test crop is transformed before it reaches the network, and no label or statistic of the target labels is used. Five transformations separate the candidate causes (Table 6a and Figure 2).
 
 ![Macro-AUROC on the CODE-15% 10 s test fold of models fine-tuned on PTB-XL, for four treatments of the test input. The weights are identical in all four columns.](../figures/input_alignment.png){width=92%}
 
@@ -190,7 +192,7 @@ On raw input the ranking is fully resolved, and it places the FMs above the mode
 
 ## 4.6 Calibration and subgroups under the shift
 
-The offset also explains two secondary effects that would otherwise be reported as findings about fairness and reliability under distribution shift (Figure 2).
+The offset also explains two secondary effects that would otherwise be reported as findings about fairness and reliability under distribution shift (Figure 3).
 
 ![Left: expected calibration error (macro over labels). Right: difference in macro-AUROC between female and male patients. Models fine-tuned on PTB-XL, evaluated in distribution, on the raw CODE-15% fold and on the aligned CODE-15% fold.](../figures/shift_calibration.png){width=100%}
 

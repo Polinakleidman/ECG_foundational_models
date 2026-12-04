@@ -1,7 +1,7 @@
 """Figures for the presentation: the same data as src/figures.py, drawn for a 1920 x 1080 slide (large type, no titles,
 background of the deck). 1 inch = 100 slide pixels, saved at 200 dpi.
 
-python src/slide_figures.py results.csv analysis.csv figures/slides/
+python src/slide_figures.py results.csv analysis.csv figures/slides/ [notes/example_records.npz]
 """
 import sys
 from pathlib import Path
@@ -107,6 +107,34 @@ def calibration(an, out):
     fig.tight_layout(rect=(0, 0.1, 1, 1), pad=0.4, w_pad=2.5); fig.savefig(out / "calibration.png", dpi=200); plt.close(fig); print("written", out / "calibration.png")
 
 
+def offset_example(npz, out, bg=None):
+    """Lead II of one typical test record per group (src/example_records.py: the record with the median baseline offset),
+    four seconds from the middle of the record, in mV exactly as the models receive it."""
+    d = np.load(npz)
+    panels = [("ptbxl", "PTB-XL (Germany)", "#1D5FA8"), ("code15_7s", "CODE-15%, 7-second export", "#1D5FA8"), ("code15_10s", "CODE-15%, 10-second export", "#C2410C")]
+    fig, axes = plt.subplots(1, 3, figsize=(16.64, 4.6), sharey=True)
+    if bg:  # the report uses a white page, the slides the deck background
+        fig.patch.set_facecolor(bg)
+    for ax, (k, title, col) in zip(axes, panels):
+        if bg:
+            ax.set_facecolor(bg)
+        x = d[k][:, 1]; fs = int(d[k + "_fs"]); a = len(x) // 2 - 2 * fs; seg = x[a:a + 4 * fs]; t = np.arange(len(seg)) / fs
+        ax.axhline(0, color=SOFT, lw=1.6, ls=(0, (5, 4)), zorder=1)
+        ax.plot(t, seg, color=col, lw=2.6, zorder=3)
+        m = float(x.mean())
+        if abs(m) > 0.3:  # mark the baseline of the record and its distance from zero
+            ax.axhline(m, color=col, lw=1.6, ls=(0, (2, 3)), zorder=2)
+            ax.annotate("", xy=(0.1, m), xytext=(0.1, 0), arrowprops=dict(arrowstyle="<->", color=INK, lw=2))
+            ax.text(0.03, 0.95, f"baseline at {m:+.1f} mV".replace("-", "−"), transform=ax.transAxes, ha="left", va="top", fontsize=19, color=INK, fontweight="bold", zorder=4)
+        ax.set_title(title, fontsize=20, loc="left", color=INK, pad=14, fontweight="bold")
+        ax.set_xlim(0, 4); ax.set_xticks([0, 1, 2, 3, 4]); ax.set_xlabel("seconds"); ax.tick_params(length=0, pad=8)
+    axes[0].set_ylabel("lead II, mV")
+    fig.tight_layout(pad=0.4, w_pad=1.6); fig.savefig(out / "offset_example.png", dpi=200, facecolor=bg or BG); plt.close(fig); print("written", out / "offset_example.png")
+
+
 if __name__ == "__main__":
     df = pd.read_csv(sys.argv[1]); an = pd.read_csv(sys.argv[2]); out = Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
     alignment(df, out); label_efficiency(df, out); calibration(an, out)
+    if len(sys.argv) > 4:
+        offset_example(sys.argv[4], out)
+        offset_example(sys.argv[4], out.parent, bg="white")  # figures/offset_example.png for the report
