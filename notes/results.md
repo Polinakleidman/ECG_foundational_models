@@ -269,6 +269,8 @@ ECG-FM (McKeen et al. 2025; wav2vec 2.0 + CMSC + RLM transformer, 90.9 M paramet
 - Mean over the seven off-domain harm6 targets: 0.963, level with ECG-JEPA (0.965) and ECGFounder (0.957). Pretraining exposure does not show up as an advantage on the seen targets (CPSC2018 is its worst cell, 0.924).
 - Training dynamics under the benchmark recipe: the validation AUROC peaks at epoch 1 (0.989) and falls to 0.965–0.97 by epoch 20 where it stays; the test model is the epoch-1 checkpoint. The 100-epoch recipe with lr 10⁻³ on the head and layer-wise decay overfits this model almost immediately, which the best-checkpoint selection hides. 50 min per run on one A100.
 
+**Update 2026-12-04.** Third PTB-XL run and the alignment variants are in. In distribution 0.984 / 0.985 / 0.985. CODE-15% 10 s fold, raw: 0.970 / 0.975 / 0.981 (mean 0.976). With the crop mean removed: 0.9704 / 0.9753, identical to the raw values of the same two runs to four decimals; dataset-level matching 0.9703 / 0.9752; per-crop z-score 0.9692 / 0.9750. CODE-test (all records): 0.994 / 0.990 / 0.995 raw, 0.994 / 0.990 with z-score. The invariance derived from the architecture is confirmed on the task metric: no treatment of the input moves ECG-FM by more than 0.001.
+
 ## Unseen task: Chagas disease (trained on CODE-15% self-reported label; SaMi-Trop sensitivity, PTB-XL specificity)
 
 Training on the same 10 CODE-15% folds (34.3k training records, 620 self-reported Chagas positives), 50 epochs, all record lengths kept. Evaluation (`src/chagas_eval.py`, `outputs/chagas_<model>_s0.json`): CODE-15% test fold (n = 3423, 54 positives, 200-resample bootstrap CI), SaMi-Trop (1631 serologically confirmed positives → sensitivity), PTB-XL test fold (2198 assumed negatives → specificity), and the pooled SaMi-Trop + PTB-XL AUROC, the Challenge-2025 style "strong-label" evaluation. Operating point: the threshold that gives 90 % specificity on PTB-XL.
@@ -308,6 +310,33 @@ Second follow-up: SaMi-Trop (1631 serologically confirmed positives, all 10 s TN
 
 Reading: with confirmed labels the task looks solved in distribution (AUROC 0.92–0.95, sensitivity 79–88 % at 90 % specificity), the AUROC is the same in every age bin and in both sexes (SaMi-Trop patients are older, median 61 vs 54, and more often women, 66 % vs 57 %, so age/sex are not what is being read), and the five models are within one CI of each other. The specificity column says what was learned: on PTB-XL, 2198 German records with no Chagas, the models call 66–99 % of the records positive at the threshold that gives 90 % specificity on CODE-15%, and on the 7 s CODE-15% records (same hospital network, older acquisition format, self-reported negative) specificity drops to 0.39 while the score separates 7 s from 10 s negatives with AUROC 0.95–0.97. The classifier is a *CODE-15%-10 s-negative detector*: anything that is not a 10 s CODE-15% recording, a different device (PTB-XL) or a different TNMG format (7 s), falls on the positive side. SaMi-Trop and CODE-15% come from the same telehealth network but are separate campaigns, so a cohort/acquisition signature is available and is easier than the disease. ECGFounder keeps the most specificity on PTB-XL (0.34 vs 0.01–0.17), i.e. the supervised-pretrained encoder is the least willing to read acquisition style as disease, but no model is usable. Together with the weak-label result this closes the Chagas question for this project: on the public data every training design has a shortcut (recording format with self-reported labels, cohort with confirmed labels), the in-distribution metrics are blind to it, and pretraining changes the size of the problem, not its existence. Exactly the Challenge-2025 training mix (SaMi-Trop positives + CODE-15% negatives) is affected.
 
+### Chagas with per-crop centring (week-10b, first numbers 2026-12-04)
+
+Question: is the recording-format shortcut of the Chagas models the baseline offset? The five models were trained and tested again with the mean of every lead removed in every crop (`chagas_code15@center`), ECG-FM (offset-invariant by construction) on raw input.
+
+| Model | CODE-15% test AUROC, raw input (above) | with centring |
+|---|---|---|
+| ECGFounder | 0.885 | 0.895 |
+| ECG-CPC | 0.878 | 0.849 |
+| S4 | 0.880 | 0.825 |
+| Net-1D | 0.855 | 0.795 |
+| ECG-FM (raw input) | – | 0.871 |
+
+(Raw-input values from the table above; ECG-JEPA takes only the 10 s records, which contain 3 positives, so its number is not comparable.) Taking the offset away costs the two from-scratch models 0.055–0.060 and ECG-CPC 0.03 on their own test fold, and nothing for ECGFounder (single runs; the test fold has 54 positives and the bootstrap half-width is about 0.035, so only the from-scratch drops are clearly outside the noise). The centred from-scratch models land at 0.80–0.83, the AUROC that all models reach *within* the 7 s records (0.78–0.83, table above). The label is concentrated in the 7 s records (2.84 % positive against 0.20 %), and the offset marks the 10 s records, so part of the in-distribution AUROC of these models came from reading the offset as "not Chagas". Transfer of the same models (`src/chagas_eval.py`, job 456248; raw-input values from the first table of this section):
+
+| Model | pooled SaMi-Trop vs PTB-XL AUROC, raw → centred | sens. SaMi-Trop @ spec 0.90 PTB-XL, raw → centred | spec. PTB-XL @ 90 % CODE-15% spec., raw → centred | AUROC "is 7 s" among negatives, centred |
+|---|---|---|---|---|
+| ECGFounder | 0.376 → 0.662 | 0.158 → 0.409 | 0.715 → 0.905 | 0.86 |
+| ECG-CPC | 0.333 → 0.650 | 0.162 → 0.349 | 0.713 → 0.917 | 0.86 |
+| S4 | 0.265 → 0.593 | 0.097 → 0.282 | 0.536 → 0.688 | 0.82 |
+| Net-1D | 0.346 → 0.679 | 0.143 → 0.444 | 0.372 → 0.555 | 0.54 |
+| ECG-FM, raw input | 0.686 | 0.421 | 0.916 | 0.92 |
+
+- **The below-chance transfer was the offset.** With centred input the pooled AUROC of confirmed positives against PTB-XL goes from 0.27–0.38 to 0.59–0.68 and the sensitivity at 90 % PTB-XL specificity from 10–16 % to 28–44 %. ECG-FM, whose first block removes the offset, is at the same level on raw input (0.686, 42 %) without any change to the data. SaMi-Trop records carry an offset of 0.5 mV; a model that had learned "offset → 10 s record → no Chagas" scored them below German negatives.
+- **What remains is a weak classifier, not a repaired one.** A pooled AUROC of 0.6–0.7 and a sensitivity of 28–44 % at 90 % specificity are far from the in-distribution 0.80–0.90. The self-reported label carries limited signal, and the two cohorts differ in more than disease.
+- **The format is still readable.** Among self-reported negatives the scores of four of the five models still separate 7 s from 10 s records (AUROC 0.82–0.92; Net-1D 0.54), with centred input and for ECG-FM. The offset was the feature that broke transfer, but it is not the only trace of the export format (record length itself, the amplitude convention, and possibly a different patient mix behind the two formats).
+- ECG-JEPA is not evaluable here (10 s window, 3 positives). Single runs throughout. The confirmed-label design with centring (`chagas_strong@center`) is still in the queue (two trainings were re-queued after a GPU fault).
+
 ## Label efficiency under shift (harm6, trained on 1 / 5 / 10 / 25 % of the PTB-XL training labels, 100 epochs)
 
 > **Reading superseded in part (2026-12-03).** The CODE-15% numbers in this section are measured on raw input and reflect the baseline offset of the 10 s records, not a change of population; see "What the CODE-15% shift is made of". The numbers stand; the interpretation below is kept as written at the time.
@@ -331,6 +360,25 @@ Reading: with confirmed labels the task looks solved in distribution (AUROC 0.92
 - Georgia tells the same story with smaller gaps (1 %: ECGFounder 0.926, ECG-JEPA 0.939 vs 0.73–0.80 for the rest; all ≥ 0.96 from 25 % on).
 - Power-law fits 1 − AUROC = C·N^(−α) + L₀ (N = labelled records, 5 points, 3 parameters, fitted on the seed-0 runs, so only indicative): in distribution α is 1.1–1.3 for ECG-CPC, S4 and Net-1D (steep, "data-hungry") and 0.7–0.85 for ECGFounder and ECG-JEPA (they start low and improve slowly), floors 0.981–0.993 (R² ≥ 0.98). On CODE-15% ECGFounder has α 0.56 with floor 0.924 (R² 0.98) and ECG-CPC α 0.42 with floor 0.964 (R² 0.98, i.e. it would keep gaining); the S4 and Net-1D curves are too noisy for a fit (R² 0.92 and 0.62, see repetition spread above).
 - Caveats: single runs above 5 %; the from-scratch models' CODE-15% numbers carry the ±0.05 run-to-run spread documented above (Net-1D 25 % > 100 % is that noise); every ratio is trained for 100 epochs, so the 1 % runs see 100× fewer gradient steps than the full ones (a fixed-step protocol would favour the small subsets slightly).
+
+### Update 2026-12-04: the same reduced-label checkpoints on aligned input
+
+The 30 reduced-label checkpoints were evaluated again on the CODE-15% 10 s fold with the per-crop mean removed and the amplitude halved (`@center+x0.5`; weights unchanged, snapshot `notes/results_2026-12-04.csv`).
+
+| Model | 1 % | 5 % | 10 % | 25 % | 100 % | 1 %: aligned − in distribution | 1 %: raw → aligned |
+|---|---|---|---|---|---|---|---|
+| ECGFounder | 0.948 | 0.976 | 0.976 | 0.980 | 0.981 | +0.000 | 0.830 → 0.948 |
+| ECG-JEPA * | 0.963 | 0.978 | 0.977 | 0.979 | 0.979 | −0.000 | 0.967 → 0.963 |
+| ECG-CPC | 0.810 | 0.971 | 0.976 | 0.978 | 0.972 | −0.017 | 0.556 → 0.810 |
+| S4 | 0.821 | 0.941 | 0.948 | 0.966 | 0.979 | −0.006 | 0.578 → 0.821 |
+| Net-1D | 0.858 | 0.945 | 0.937 | 0.957 | 0.969 | +0.003 | 0.617 → 0.858 |
+
+Single runs at 1 % (subset 0 / 1): ECGFounder 0.938/0.959, ECG-JEPA 0.959/0.968, ECG-CPC 0.780/0.839, S4 0.814/0.828, Net-1D 0.845/0.872; at 5 %: ECGFounder 0.975/0.976, ECG-JEPA 0.981/0.976, ECG-CPC 0.968/0.974, S4 0.942/0.939, Net-1D 0.936/0.954. 10 % and 25 % are single runs.
+
+- **At 1 % of the labels the aligned CODE-15% numbers equal the in-distribution numbers** (differences −0.017 to +0.003). The lead of ECGFounder over the better from-scratch model is 0.093 on PTB-XL and 0.090 on aligned CODE-15%. The label-efficiency advantage of ECGFounder and ECG-JEPA is real and it transfers; it does not grow under transfer.
+- **Between 5 % and 25 % a small transfer cost remains for the from-scratch models.** ECGFounder minus the better of S4 and Net-1D: 0.031 / 0.027 / 0.014 at 5 / 10 / 25 % on aligned CODE-15%, against 0.012 / 0.006 / 0.004 in distribution, and 0.002 at 100 %. On raw input the same differences were 0.22 / 0.17 / 0.14. So nine tenths of the "label budget matters much more out of domain" effect reported above was the offset: with few labels a model trained from scratch is simply more disturbed by a baseline it has never seen (S4 at 1 %: 0.578 raw, 0.821 aligned).
+- ECG-CPC on aligned input repeats its in-distribution curve: like a from-scratch model at 1 % (0.810), with the other FMs from 5 % on (0.971). "Under shift ECG-CPC needs 25 % of the labels" is withdrawn.
+- ECG-FM (one run per ratio so far): 0.943 at 1 % and 0.971 at 5 % in distribution, i.e. label-efficient like ECGFounder (0.948) and ECG-JEPA (0.964). Its 10 % and 25 % runs were interrupted by the quota incident of 2026-12-03 and are queued again, with the CODE-15% evaluations.
 
 ## Ablation: CODE-15% evaluation on all record lengths (harm6, trained on PTB-XL, full labels, eval-only)
 
@@ -407,6 +455,18 @@ Consequences:
 - "Upstream hardcodes 68 Ningbo classes, the preprocessing yields 66" was reported as an upstream bug. With 29 % of the records missing, two rare classes falling below `min_cnt = 10` is the likelier explanation; it is no longer listed as an upstream fault (README, report).
 - The CPSC-Extra discrepancy with the paper (FMs 0.014–0.030 low) was measured on the incomplete copy; whether the 76 missing records matter (they can change the set of classes above the minimum count) is open until the re-run.
 - Action: `cluster/redownload_cinc.sh` (job 454060) downloads the three sets into `data/raw_home/` and verifies every file against PhysioNet's SHA256SUMS. Then: preprocess into new directories, compare record and class counts, re-run the affected in-distribution trainings and harm6 evaluations at the end of the GPU queue.
+
+**Result of the verified re-download (2026-12-04).** All files of the three sets were downloaded again and checked against PhysioNet's SHA256SUMS (job 454060: 34,905 + 6,877 + 3,453 records, none unverified) and preprocessed into new folders (job 454500; no unreadable record, 97 Ningbo records dropped for NaNs).
+
+| Dataset | incomplete copy | complete copy | classes above the minimum count |
+|---|---|---|---|
+| Ningbo | 24,628 (test 2,460) | 34,808 (test 3,485) | 66 → **68** (AIVR and atrial escape beat return) |
+| CPSC2018 | 6,805 (test 686) | 6,877 (test 692) | 9 → 9 |
+| CPSC-Extra | 3,377 (test 346) | 3,453 (test 343) | 33 → 33 |
+
+- The complete Ningbo copy yields the 68 classes that the released code expects. The "68 vs 66" mismatch was caused by the damaged copy and was never an upstream fault.
+- The class set of CPSC-Extra does not change, so the 76 missing records cannot explain the gap to the paper through the label space; the re-run will show whether the numbers move.
+- The complete copies are now in `data/proc/` (`cluster/swap_cinc_v2.sh`; old copies in `data/proc_incomplete/`), the 118 runs that used the incomplete copies are in `outputs/stale_incomplete/` (not collected), and 127 jobs (`cluster/queue_week11.txt`) repeat the in-distribution trainings and all six-label evaluations on the new test folds. Until they finish, the tables keep the numbers of the incomplete copies from snapshot `notes/results_2026-12-04.csv`.
 
 ## Calibration, confidence intervals and subgroups (all runs; `src/analysis.py --auto`, `notes/analysis_2026-11-16.csv`, 388 runs)
 
