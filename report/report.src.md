@@ -44,7 +44,7 @@ Table 1 lists the six models. S4 and Net-1D are the paper's supervised baselines
 | ECG-JEPA [4] | transformer | 87.2 M | joint-embedding prediction | Chapman, Ningbo, CODE-15% |
 | ECG-FM [5] | transformer (wav2vec 2.0) | 93.9 M | masked modelling, contrastive | MIMIC-IV-ECG, PhysioNet 2021 sets § |
 
-§ PTB-XL, Chapman, Ningbo, CPSC2018, CPSC-Extra and Georgia. Net-1D is the backbone of ECGFounder, trained from scratch.
+§ PTB-XL, Chapman, Ningbo, CPSC2018, CPSC-Extra and Georgia. Net-1D is the backbone of ECGFounder, trained from scratch. The parameter counts are the paper's; counted in my runs with the six-label head the models have 2.1 M (S4), 30.7 M (Net-1D), 2.9 M (ECG-CPC), 33.8 M (ECGFounder), 87.2 M (ECG-JEPA) and 92.2 M (ECG-FM) parameters, so the comparison of Net-1D with the FMs is one of pretraining and not of model size: only S4 and ECG-CPC are small.
 
 Two of the FMs were pretrained on datasets that also serve as evaluation targets here. Those cells are marked in the tables, because a model cannot be said to generalise to data it has already seen.
 
