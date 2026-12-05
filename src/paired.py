@@ -37,7 +37,7 @@ def main(B=2000):
     for train, ev, title in GROUPS:
         preds = {}
         for m in MODELS:
-            for s in range(3):
+            for s in (0, 1, 2, 10, 11, 12):  # 10-12: independent repetitions computed on the second cluster (cluster/merge_remote.py)
                 d = ROOT / "outputs/finetuning_linear" / f"{m}_{train}_s{s}" if ev is None else ROOT / "outputs/xdomain/finetuning_linear" / f"{m}_{train}__{ev}_s{s}"
                 if d.exists() and list(d.glob("predictions/*/agg/*.npz")):
                     p, y, _ = load_run(d); preds.setdefault(m, []).append((p, y))

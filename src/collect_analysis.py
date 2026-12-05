@@ -17,7 +17,7 @@ rows = []
 rel_rows = []
 for js in sorted(ROOT.glob("outputs/**/analysis.json")):
     run_dir = js.parent
-    if run_dir.name.startswith(("stale_", "failed_")):  # superseded runs kept for the record
+    if any(part.startswith(("stale_", "failed_")) for part in js.parts):  # superseded runs kept for the record (as in collect.py)
         continue
     rel = run_dir.relative_to(ROOT / "outputs")
     kind = "xdomain" if rel.parts[0] == "xdomain" else "train"

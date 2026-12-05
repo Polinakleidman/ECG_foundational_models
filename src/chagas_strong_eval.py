@@ -2,7 +2,8 @@
 Per model: in-distribution test AUROC/AUPRC with bootstrap CI, AUROC within age bins and by sex (age confound check:
 SaMi-Trop patients are older than CODE-15% negatives), sensitivity at 90 % specificity; transfer: specificity on PTB-XL
 (German negatives) at the same threshold, AUROC on the CODE-15% self-reported test fold (all lengths and 10 s only).
-  python src/chagas_strong_eval.py [MODE] [VARIANT] -> prints markdown, writes outputs/chagas_strong<VARIANT>.csv (VARIANT e.g. @center)
+  python src/chagas_strong_eval.py [MODE] [VARIANT] [REP] -> prints markdown, writes outputs/chagas_strong<VARIANT>.csv (VARIANT e.g. @center;
+  use "" for none; REP = repetition index of the runs, default 0, other values add _s<REP> to the file name)
 """
 import sys
 from pathlib import Path
@@ -23,7 +24,7 @@ def auc(y, p):
     return float(roc_auc_score(y, p)) if 0 < y.sum() < len(y) else np.nan
 
 
-def main(mode="finetuning_linear", variant=""):  # variant e.g. "@center": models trained and evaluated with that input transform
+def main(mode="finetuning_linear", variant="", rep="0"):  # variant e.g. "@center": models trained and evaluated with that input transform
     meta = test_metadata(ROOT / "data/proc/chagas_strong", "strong")
     dfp = pd.read_pickle(ROOT / "data/proc/chagas_strong/df_memmap.pkl")
     te = dfp[dfp.strat_fold == dfp.strat_fold.max()]
@@ -36,7 +37,7 @@ def main(mode="finetuning_linear", variant=""):  # variant e.g. "@center": model
     code = code[(code.strat_fold == code.strat_fold.max()) & (code.data_length >= 1000)]
     rows = []
     for m in MODELS:
-        d = ROOT / "outputs" / mode / f"{m}_chagas_strong{variant}_s0"
+        d = ROOT / "outputs" / mode / f"{m}_chagas_strong{variant}_s{rep}"
         if not d.exists() or not list(d.glob("predictions/*/agg/*.npz")):
             continue
         p, y, _ = load_run(d); p, y = p[:, 0], y[:, 0]
@@ -52,11 +53,11 @@ def main(mode="finetuning_linear", variant=""):  # variant e.g. "@center": model
         thr = threshold_at_specificity(y, p, 0.9); r["thr"] = float(thr)
         r["sens_at_spec90"], _ = sens_spec(y, p, thr)
         xd = ROOT / "outputs/xdomain" / mode
-        e = xd / f"{m}_chagas_strong{variant}__chagas_ptbxl{variant}_s0"
+        e = xd / f"{m}_chagas_strong{variant}__chagas_ptbxl{variant}_s{rep}"
         if list(e.glob("predictions/*/agg/*.npz")):
             pp, _, _ = load_run(e); pp = pp[:, 0]
             r["spec_ptbxl"] = sens_spec(np.zeros(len(pp)), pp, thr)[1]; r["ptbxl_median"] = float(np.median(pp))
-        e = xd / f"{m}_chagas_strong{variant}__chagas_code15{variant}_s0"
+        e = xd / f"{m}_chagas_strong{variant}__chagas_code15{variant}_s{rep}"
         if list(e.glob("predictions/*/agg/*.npz")):
             pc, yc, _ = load_run(e); pc, yc = pc[:, 0], yc[:, 0]
             cu = code if len(yc) == len(code) else code[code.data_length >= 2000]  # 5 s crops (ECG-FM) drop records below 2000 samples
@@ -69,7 +70,7 @@ def main(mode="finetuning_linear", variant=""):  # variant e.g. "@center": model
             else:
                 r["code15_auroc_all"] = auc(yc, pc); r["code15_n"] = f"{len(yc)} ({int(yc.sum())} pos; metadata mismatch, no length split)"
         rows.append(r)
-    df = pd.DataFrame(rows); df.to_csv(ROOT / f"outputs/chagas_strong{variant}.csv", index=False)
+    df = pd.DataFrame(rows); df.to_csv(ROOT / f"outputs/chagas_strong{variant}{'' if rep == '0' else '_s' + rep}.csv", index=False)
     g = lambda r, k, f="{:.3f}": (f.format(r[k]) if k in r and pd.notna(r[k]) else "–")
     print("\n| Model | AUROC [95 % CI] | AUPRC | <40 | 40–60 | 60–80 | >80 | female | male | sens @ spec 0.90 | spec PTB-XL | CODE-15% self-rep. AUROC all / 10 s / 7 s |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")
