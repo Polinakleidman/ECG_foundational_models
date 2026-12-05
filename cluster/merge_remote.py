@@ -70,7 +70,7 @@ for r in shipped_evals:
     if has_pred(ROOT / r):
         both += 1
         a, n = auc(ROOT / r); b, m = auc(stage / r)
-        rows.append((abs(a - b), r, a, b, n, m))
+        rows.append((0.0 if a != a and b != b else abs(a - b), r, a, b, n, m))  # undefined on both sides (no positives) counts as equal
     else:
         copy.append(r)
         if (ROOT / r).exists():
@@ -79,6 +79,7 @@ rows.sort(reverse=True)
 print(f"\n== evaluations of shipped checkpoints: {both} computed on both sides, {len(shipped_evals) - both} only remote")
 if rows:
     bad = [x for x in rows if not x[0] <= 0.002 or x[4] != x[5]]
+    print(f"   identical to 4 decimals: {sum(x[0] < 5e-5 for x in rows)} of {len(rows)}")
     print(f"   largest |local - remote| macro-AUROC: {rows[0][0]:.4f} ({rows[0][1]}); differences above 0.002 or other n: {len(bad)}")
     for d, r, a, b, n, m in bad[:20]:
         print(f"   DIFFERENT  local {a:.4f} (n {n})  remote {b:.4f} (n {m})  {r}")
