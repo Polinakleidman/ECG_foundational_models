@@ -4,7 +4,7 @@ author: "Polina Kleidman"
 date: "CBIO7401 Deep Learning for Biomedical and Personalized Medicine, MBZUAI, Fall 2026"
 ---
 
-**Abstract.** Foundation models for the electrocardiogram (ECG) are pretrained on millions of recordings and are expected to transfer better than models trained from scratch. The benchmark of Al-Masud et al. (ICLR 2026) tests them with training and test data taken from the same dataset. I reproduce its adult ECG interpretation results on open data and then test the same models on recordings from other hospitals. Two models are trained from scratch (S4, Net-1D) and four pretrained encoders are fine-tuned (ECG-CPC, ECGFounder, ECG-JEPA, ECG-FM); 41 of the 46 reproduced cells are within 0.01 AUROC of the paper. Across nine test sets from four countries and six shared diagnostic labels, models fine-tuned on the German PTB-XL dataset lose little, with one exception. On the benchmark's Brazilian CODE-15% test fold the models trained from scratch fall from 0.98 to 0.70–0.83 macro-AUROC while the foundation models keep 0.88–0.98, which reads as robustness bought by pretraining. It is an artefact. The 10-second CODE-15% records carry a constant offset of about 1 mV in each lead, and the benchmark's length filter selects exactly these records. Subtracting the mean of every input crop, with the trained weights unchanged, brings all six models to 0.96–0.98; after that, S4 trained from scratch cannot be separated statistically from ECGFounder and ECG-JEPA. The loss of calibration and the sex gap seen under the shift disappear with the offset. ECG-FM was unaffected because its first layer normalises every lead, ECG-JEPA because CODE-15% was part of its pretraining data. On two tasks that no model was pretrained for, five of the six models are within 0.024 of each other on acute coronary syndrome, and for Chagas disease every training design available on public data contains a shortcut that in-distribution metrics do not reveal. Pretraining pays clearly in one setting: with 174 labelled records ECGFounder reaches 0.948 where S4 reaches 0.827.
+**Abstract.** Foundation models for the electrocardiogram (ECG) are pretrained on millions of recordings and are expected to transfer better than models trained from scratch. The benchmark of Al-Masud et al. (ICLR 2026) tests them with training and test data taken from the same dataset. I reproduce its adult ECG interpretation results on open data and then test the same models on recordings from other hospitals. Two models are trained from scratch (S4, Net-1D) and four pretrained encoders are fine-tuned (ECG-CPC, ECGFounder, ECG-JEPA, ECG-FM); 43 of the 49 reproduced cells are within 0.01 AUROC of the paper. Across nine test sets from four countries and six shared diagnostic labels, models fine-tuned on the German PTB-XL dataset lose little, with one exception. On the benchmark's Brazilian CODE-15% test fold the models trained from scratch fall from 0.98 to 0.70–0.83 macro-AUROC while the foundation models keep 0.88–0.98, which reads as robustness bought by pretraining. It is an artefact. The 10-second CODE-15% records carry a constant offset of about 1 mV in each lead, and the benchmark's length filter selects exactly these records. Subtracting the mean of every input crop, with the trained weights unchanged, brings all six models to 0.96–0.98; after that, S4 trained from scratch cannot be separated statistically from ECGFounder and ECG-JEPA. The loss of calibration and the sex gap seen under the shift disappear with the offset. ECG-FM was unaffected because its first layer normalises every lead, ECG-JEPA because CODE-15% was part of its pretraining data. On two tasks that no model was pretrained for, five of the six models are within 0.024 of each other on acute coronary syndrome, and for Chagas disease every training design available on public data contains a shortcut that in-distribution metrics do not reveal. Pretraining pays clearly in one setting: with 174 labelled records ECGFounder reaches 0.948 where S4 reaches 0.827.
 
 # 1 Introduction
 
@@ -21,7 +21,7 @@ This project reproduces the adult ECG interpretation part of the benchmark on op
 
 The main findings are these.
 
-- The reproduction holds: 41 of 46 cells are within 0.01 AUROC of the paper (Section 3).
+- The reproduction holds: 43 of 49 cells are within 0.01 AUROC of the paper (Section 3).
 - Transfer between datasets from Germany, China and the USA costs at most a few hundredths of AUROC for every model, pretrained or not (Section 4.1).
 - The single large shift, PTB-XL → CODE-15%, is a recording-format artefact, a per-lead baseline offset in one export format. Removing it at test time closes the gap between models trained from scratch and FMs. The apparent ranking of models by robustness was a ranking of how each model treats the baseline of its input (Sections 4.2–4.6).
 - In-distribution metrics do not detect shortcut learning. Chagas models with AUROC 0.86–0.95 on their own test fold fail on data recorded in a different format, and for the self-reported labels the same offset is the feature that inverts their predictions (Section 5.2).
@@ -62,12 +62,12 @@ Only data that can be downloaded without a credentialing process are used (Table
 | SaMi-Trop [8] | Brazil | 1,631 | 400 Hz | 1,631 | Chagas, confirmed positives |
 | SPH [9] | China | 25,770 | 500 Hz | 2,577 | training, evaluation |
 | Chapman [10] | China | 10,646 | 500 Hz | 1,064 | training, evaluation |
-| Ningbo [11] | China | 24,628 † | 500 Hz | 2,460 | training, evaluation |
-| CPSC2018, CPSC-Extra [11] | China | 6,805 †, 3,377 † | 500 Hz | 686, 344 | training, evaluation |
+| Ningbo [11] | China | 34,808 | 500 Hz | 3,485 | training, evaluation |
+| CPSC2018, CPSC-Extra [11] | China | 6,877, 3,453 | 500 Hz | 691, 343 | training, evaluation |
 | Georgia [11] | USA | 10,338 | 500 Hz | 1,037 | training, evaluation |
 | Chongqing ACS [12] | China | 17,958 ¶ | 500 Hz | 946 | acute coronary syndrome |
 
-† Incomplete copies, see Section 2.5. ¶ The labelled part of the 19,955 released recordings.
+¶ The labelled part of the 19,955 released recordings.
 
 ## 2.3 Training and evaluation protocol
 
@@ -81,9 +81,13 @@ Each dataset has its own label vocabulary, from 9 classes (CPSC2018) to 71 (PTB-
 
 Confidence intervals are 95 % percentile intervals from 1000 bootstrap resamples of the test records. Two models are compared with a paired bootstrap (2000 resamples, the same resampled records for both models, each model's score being the mean over its repetitions); a difference is called significant when its interval excludes zero. Calibration is measured by the expected calibration error (ECE, 15 bins) per label, averaged over labels. The headline cells are repeated three times with independent initialisations; the released code does not fix seeds, so repetitions are independent runs. The number of runs behind every table row is given in square brackets.
 
-Deviations from the paper's protocol: (i) training on CODE-15% uses 10 of its 98 training folds (13,455 records after the benchmark's length filter) and 50 epochs, because the full set does not fit the 12-hour job limit of the cluster; the test fold is the paper's; (ii) label efficiency is measured at 1, 5, 10 and 25 % of the labels; (iii) a storage failure on the cluster left 10,209 of 34,905 Ningbo records, 72 of 6,877 CPSC2018 records and 76 of 3,453 CPSC-Extra records unreadable when the data were preprocessed, so the results on these three datasets are computed on the remaining records. A complete copy has since been downloaded and verified against the PhysioNet checksums (Ningbo 34,808 usable records, CPSC2018 6,877, CPSC-Extra 3,453). The re-run of the affected cells on it is in progress; the tables of this version still show the incomplete copies.
+Deviations from the paper's protocol: (i) training on CODE-15% uses 10 of its 98 training folds (13,455 records after the benchmark's length filter) and 50 epochs, because the full set does not fit the 12-hour job limit of the cluster; the test fold is the paper's; (ii) label efficiency is measured at 1, 5, 10 and 25 % of the labels.
 
-In total the study comprises about 780 runs (174 trainings, the rest evaluations of stored checkpoints) on single A100 GPUs.
+Two things happened during the project that a reader should know. First, a storage failure on the cluster left 29 % of the Ningbo records and 1–2 % of the CPSC2018 and CPSC-Extra records unreadable at preprocessing, which I noticed only when counting records for Table 2. The three datasets were downloaded again and verified against the PhysioNet checksums, and every training and evaluation that touches them was repeated; all numbers in this report are computed on the complete copies. Second, the final 191 runs were also computed on a second cluster, from a self-contained copy of the code, the two Python environments, the checkpoints and the preprocessed data; the repeated Ningbo and CPSC cells are taken from there. The two clusters agree: 44 evaluations of identical checkpoints were computed on both, 39 give the same macro-AUROC to four decimals and the largest difference is 0.0002.
+
+**Variation between repetitions.** Fifteen trainings ended up being run on both clusters, which gives an independent second run for cells that otherwise have one. On their own test fold the two runs differ by a median of 0.002 macro-AUROC and by at most 0.010, with one exception (a Chagas model, 0.050). Evaluated on another dataset, the same pairs of models differ by a median of 0.003, in 13 of 36 cases by more than 0.01, and by up to 0.074. Where both runs exist the tables show their mean. For the remaining single-run cells, a difference of 0.01 in distribution or 0.03 under transfer is within what a second run would change.
+
+In total the study comprises 905 runs (207 trainings, the rest evaluations of stored checkpoints) on single A100 GPUs.
 
 # 3 Reproduction
 
@@ -95,11 +99,11 @@ Table 3 compares the reproduction with Table 4 of the paper.
 
 <!-- table:reproduction_note -->
 
-The paper's main in-distribution conclusion is confirmed. On PTB-XL the only pretrained model ahead of S4 is ECG-CPC, the smallest one, by 0.006 (paired bootstrap interval [0.002, 0.012]); ECGFounder, ECG-JEPA and S4 cannot be separated, and ECG-FM is 0.020 below S4. Run-to-run standard deviation on PTB-XL is at most 0.003. On the three small datasets (CPSC2018, CPSC-Extra, Georgia; 3,400–10,300 records) the pretrained models lead S4 by 0.005–0.04.
+The paper's main in-distribution conclusion is confirmed. On PTB-XL the only pretrained model ahead of S4 is ECG-CPC, the smallest one, by 0.006 (paired bootstrap interval [0.002, 0.012]); ECGFounder, ECG-JEPA and S4 cannot be separated, and ECG-FM is @@FM_S4@@ below S4. Run-to-run standard deviation on PTB-XL is at most 0.004. On the three small datasets (CPSC2018, CPSC-Extra, Georgia; 3,400–10,300 records) ECG-CPC, ECGFounder and ECG-JEPA lead S4 by 0.008–0.058, and on Ningbo (34,800 records) by 0.010–0.016. ECG-FM does not share this lead: it is within 0.006 of S4 on CPSC2018 and Ningbo and 0.011 below it on CPSC-Extra.
 
-CPSC-Extra is the one place where the reproduction disagrees with the paper beyond noise. Three repetitions give standard deviations of 0.001–0.004 for the FMs, yet ECG-CPC is 0.030, ECGFounder 0.017 and ECG-JEPA 0.014 below the published values, while S4 agrees (0.846 against 0.852). The complete copy of CPSC-Extra has the same 33 classes as the incomplete one, so the missing records did not change the label space; whether they move the numbers will be known after the re-run.
+CPSC-Extra is the one place where the reproduction disagrees with the paper beyond the noise between runs. Three repetitions give standard deviations of at most 0.005, yet ECG-CPC is 0.031 and ECGFounder 0.030 below the published values, ECG-FM 0.030 below in its single run, and Net-1D 0.025 above, while S4 and ECG-JEPA agree (0.843 against 0.852, 0.901 against 0.897). The test fold has 343 records and 33 classes, and the bootstrap interval of one cell is about ±0.035 wide, so a different assignment of records to folds is enough to produce differences of this size. The incomplete copy of the dataset used earlier in the project (Section 2.5) demonstrates it: it lacked 76 records, the folds came out differently, and on it ECGFounder scored 0.889 and ECG-JEPA 0.883. Whether the folds of the paper are the ones that the released preprocessing gives me, I cannot check.
 
-With frozen encoders and a trained head on PTB-XL, the five models that were run reproduce the paper within 0.004: S4 0.938 (paper 0.941), ECG-JEPA 0.938 (0.934), ECG-CPC 0.933 (0.931), ECGFounder 0.928 (0.927), Net-1D 0.925 (0.929).
+With frozen encoders and a trained head on PTB-XL, all six models reproduce the paper within 0.004: S4 0.938 (paper 0.941), ECG-JEPA 0.938 (0.934), ECG-CPC 0.933 (0.931), ECGFounder 0.928 (0.927), Net-1D 0.925 (0.929), ECG-FM 0.880 (0.884).
 
 Two faults in the released code had to be repaired to run the benchmark: the CPSC2018 branch reads a label column that the preprocessing does not write, and the configuration of ECG-CPC contains a placeholder path. For scoring across datasets one convention was changed: the released metric assigns an AUROC of 0.5 to a label without positive test records, whereas here such labels are left out of the macro-average. All changes are applied by one script (`src/patch_upstream.py`) and listed in Appendix B.
 
@@ -109,13 +113,13 @@ Two faults in the released code had to be repaired to run the benchmark: the CPS
 
 Table 4 gives the six-label macro-AUROC of the models fine-tuned on PTB-XL, on the PTB-XL test fold and on eight other test sets.
 
-**Table 4.** Models fine-tuned on PTB-XL (six shared labels), evaluated without further training. Means of three runs; ECG-FM as given in brackets. Raw input as in the benchmark protocol.
+**Table 4.** Models fine-tuned on PTB-XL (six shared labels), evaluated without further training. Means of three runs; ECG-FM one run where marked (1). Raw input as in the benchmark protocol.
 
 <!-- table:xdomain -->
 
 ‡ ECG-JEPA takes 10 s input and is scored on the 287 ten-second CODE-test records only. CODE-15%, Chapman and Ningbo were part of ECG-JEPA's pretraining data; Chapman, Ningbo, Georgia, CPSC2018 and CPSC-Extra part of ECG-FM's.
 
-On four targets (SPH, Chapman, Ningbo, Georgia) every model reaches 0.97–0.99 and the models differ by at most 0.02. The two CPSC sets are harder (0.86–0.95), for pretrained and from-scratch models alike. The two Brazilian sets are different. On the CODE-15% fold S4 drops to 0.829 and Net-1D to 0.699, with large variation between runs (S4: 0.768, 0.849, 0.870), while ECGFounder keeps 0.916 and ECG-FM and ECG-JEPA 0.97–0.98. The paired bootstrap separates every pair of models on this fold except the two at the top: ECG-JEPA and ECG-FM differ by 0.006 (95 % interval [−0.001, 0.014]). CODE-test shows the same ordering with smaller gaps.
+On four targets (SPH, Chapman, Ningbo, Georgia) every model reaches 0.97–0.99 and the models differ by at most 0.02. The two CPSC sets are harder (0.88–0.95), for pretrained and from-scratch models alike; on CPSC2018 the two models trained from scratch are in fact at the top (0.943 and 0.945 against 0.933–0.941). The two Brazilian sets are different. On the CODE-15% fold S4 drops to 0.829 and Net-1D to 0.699, with large variation between runs (S4: 0.768, 0.849, 0.870), while ECGFounder keeps 0.916 and ECG-FM and ECG-JEPA 0.97–0.98. The paired bootstrap separates every pair of models on this fold except the two at the top: ECG-JEPA and ECG-FM differ by 0.006 (95 % interval [−0.001, 0.014]). CODE-test shows the same ordering with smaller gaps.
 
 The pattern does not depend on the training source (Table 6b, rows "raw"): trained on SPH, the from-scratch models fall to 0.63–0.66 on CODE-15% and ECGFounder stays at 0.94. For most of the project this was its central result: pretrained encoders are robust to a shift that breaks models trained from scratch, whatever the source dataset.
 
@@ -169,6 +173,12 @@ Three further observations support the interpretation.
 
 *ECG-FM* is invariant by construction. Its first block is a convolution without bias followed by a normalisation of every channel over time. I checked this numerically: adding 1 mV to every lead changes its encoder output by a factor of $2\cdot10^{-5}$, and doubling the amplitude by 0.2 %. Its AUROC on the CODE-15% fold is the same to four decimals with and without alignment. This is the only place in the project where robustness can be traced to a specific component, and that component is a normalisation layer, not pretraining. *ECG-JEPA* was pretrained on CODE-15% and has seen these records. *ECGFounder* tolerates part of the offset (0.916 raw, 0.980 after centring). S4, Net-1D and ECG-CPC have no such mechanism, and during fine-tuning on PTB-XL they never saw a baseline far from zero. The opposite direction fits this account: models trained on the ten-second CODE-15% records, where the offset varies from record to record, lose only 0.01–0.03 on PTB-XL (0.951–0.977), since such a model has to learn to ignore the baseline.
 
+*The sensitivity comes with the pretrained weights.* With the encoder frozen and only a linear head trained on PTB-XL (Table 7b), ECG-CPC and ECGFounder do almost as well as when fine-tuned, in distribution and on Georgia, SPH and CODE-test. They also show the same drop on raw CODE-15% input (0.897 and 0.910) and the same recovery on aligned input (0.980 and 0.974). Fine-tuning on offset-free recordings therefore did not create the sensitivity. Frozen ECG-JEPA is unaffected (0.983). Frozen ECG-FM is invariant, as it must be (0.957 with and without alignment), but its features are weaker without fine-tuning: 0.909 on Georgia and 0.934 on SPH against 0.968 and 0.992.
+
+**Table 7b.** Frozen encoder with a linear head trained on PTB-XL (means of two runs), next to the fine-tuned models.
+
+<!-- table:frozen_shift -->
+
 ## 4.5 Model comparison after alignment
 
 **Table 8.** Paired bootstrap on the CODE-15% 10 s fold and on CODE-test; differences in macro-AUROC with 95 % intervals.
@@ -218,9 +228,9 @@ Chagas cardiomyopathy is the subject of the 2025 PhysioNet Challenge. Public dat
 
 *Self-reported labels.* Models trained on CODE-15% reach an AUROC of 0.855–0.885 on its test fold and are well calibrated. On the confirmed positives of SaMi-Trop, at the threshold that gives 90 % specificity on PTB-XL, their sensitivity is 10–16 %, and the pooled AUROC of SaMi-Trop against PTB-XL is below 0.5 for every model (0.27–0.38). The label is confounded with the recording format: 2.84 % of the seven-second training records are positive against 0.20 % of the ten-second records, and all SaMi-Trop records are ten seconds long. Among negatives alone, the Chagas score separates seven-second from ten-second records with an AUROC of 0.92–0.96. Training on seven-second records only, which removes the imbalance from the training signal, does not help (sensitivity 12–19 %).
 
-*Confirmed labels.* SaMi-Trop positives against ten-second CODE-15% negatives, the design used in the Challenge, give 0.92–0.95 in distribution for five models, equally in every age group. But at the threshold of 90 % in-distribution specificity the four models evaluated on PTB-XL call 66–99 % of its 2,198 records positive. The classifier has learned to recognise ten-second CODE-15% recordings; anything else falls on the positive side.
+*Confirmed labels.* SaMi-Trop positives against ten-second CODE-15% negatives, the design used in the Challenge, give 0.92–0.97 in distribution for all six models, equally in every age group. But at the threshold of 90 % in-distribution specificity the five models evaluated on PTB-XL call 38–99 % of its 2,198 records positive. The classifier has learned to recognise ten-second CODE-15% recordings; anything else falls on the positive side.
 
-Pretraining does not protect against either shortcut: ECGFounder keeps the most specificity on PTB-XL (0.34 against 0.01–0.17) and is still unusable. Section 4 suggests what the models read: the baseline offset alone separates ten-second from seven-second CODE-15% records with an AUROC of 0.96, and SaMi-Trop has an intermediate offset. A direct test confirms it for the self-reported labels. The models were trained and tested again with the mean of every lead removed in every crop (Table 10); ECG-FM, which cannot see the offset, was trained on raw input.
+Pretraining does not protect against either shortcut: ECG-FM and ECGFounder keep the most specificity on PTB-XL (0.52–0.62 and 0.34, against 0.01–0.17) and are still unusable. Section 4 suggests what the models read: the baseline offset alone separates ten-second from seven-second CODE-15% records with an AUROC of 0.96, and SaMi-Trop has an intermediate offset. A direct test confirms it for the self-reported labels. The models were trained and tested again with the mean of every lead removed in every crop (Table 10); ECG-FM, which cannot see the offset, was trained on raw input.
 
 **Table 10.** Chagas, self-reported labels: models trained on raw input and with per-crop centring (single runs). Pooled AUROC: SaMi-Trop positives against PTB-XL records. Sensitivity on SaMi-Trop at the threshold with 90 % specificity on PTB-XL.
 
@@ -232,21 +242,34 @@ Pretraining does not protect against either shortcut: ECGFounder keeps the most 
 | ECGFounder | 0.885 → 0.895 | 0.376 → 0.662 | 0.16 → 0.41 |
 | ECG-FM (raw input only) | 0.871 | 0.686 | 0.42 |
 
-With centred input the pooled AUROC moves from below chance to 0.59–0.68 and the sensitivity on confirmed positives from 10–16 % to 28–44 %; ECG-FM reaches the same level without any change to the data. The inverted ranking was produced by the offset: SaMi-Trop records carry 0.5 mV of it, and the models had learned that an offset means a ten-second record and a ten-second record means no Chagas. In distribution the two models trained from scratch lose 0.055–0.060, which brings them to the level that every model reaches within the seven-second records alone (0.78–0.83). What remains is a weak classifier, far below its in-distribution AUROC, and its scores still separate seven- from ten-second negatives (AUROC 0.82–0.92 for four of the five models), so the offset is not the only trace of the export format. The confirmed-label design with centred input is still running.
+With centred input the pooled AUROC moves from below chance to 0.59–0.68 and the sensitivity on confirmed positives from 10–16 % to 28–44 %; ECG-FM reaches the same level without any change to the data. The inverted ranking was produced by the offset: SaMi-Trop records carry 0.5 mV of it, and the models had learned that an offset means a ten-second record and a ten-second record means no Chagas. In distribution the two models trained from scratch lose 0.055–0.060, which brings them to the level that every model reaches within the seven-second records alone (0.78–0.83). What remains is a weak classifier, far below its in-distribution AUROC, and its scores still separate seven- from ten-second negatives (AUROC 0.82–0.92 for four of the five models), so the offset is not the only trace of the export format.
+
+*Confirmed labels with centred input.* The same test for the confirmed-label design gives a partial answer (Table 11). In distribution little changes (0.90–0.95). On PTB-XL the specificity at the in-distribution threshold rises from 0.01–0.34 to 0.21–0.73, and ECG-FM, which is trained on raw input and cannot see the offset, reaches 0.52 and 0.62 in its two runs. No model comes near the 0.90 it has on its own test fold: between a quarter and four fifths of the German recordings are still called positive. The second runs also show how unstable this property is. Net-1D keeps 21 % specificity in one run and 52 % in the other, with in-distribution AUROC 0.953 and 0.903. Removing the offset therefore weakens the shortcut and does not remove it; what else distinguishes the ten-second CODE-15% recordings from everything else, I did not identify.
+
+**Table 11.** Chagas, confirmed labels (SaMi-Trop positives against ten-second CODE-15% negatives): test AUROC, and specificity on PTB-XL at the threshold with 90 % specificity in distribution. Two values are two independent runs.
+
+| Model | Test AUROC, raw | Specificity on PTB-XL, raw | Test AUROC, centred | Specificity on PTB-XL, centred |
+|---|---|---|---|---|
+| S4 | 0.942 | 0.02 | 0.923, 0.921 | 0.23, 0.31 |
+| Net-1D | 0.929 | 0.01 | 0.953, 0.903 | 0.21, 0.52 |
+| ECG-CPC | 0.937 | 0.17 | 0.945 | 0.36 |
+| ECGFounder | 0.922 | 0.34 | 0.940 | 0.54 |
+| ECG-JEPA | 0.950 | – | 0.934, 0.936 | 0.68, 0.73 |
+| ECG-FM (raw input only) | 0.965, 0.962 | 0.52, 0.62 | – | – |
 
 # 6 Label efficiency
 
-The paper reports that pretraining improves label efficiency in distribution. Table 11 repeats that measurement for the six shared labels and extends it to transfer.
+The paper reports that pretraining improves label efficiency in distribution. Table 12 repeats that measurement for the six shared labels and extends it to transfer.
 
-**Table 11.** Models trained on a random subset of the PTB-XL training records (number of records in brackets), macro-AUROC. Means of two random subsets at 1 % and 5 %, single runs at 10 % and 25 %, three runs at 100 %; ECG-FM one run per reduced ratio.
+**Table 12.** Models trained on a random subset of the PTB-XL training records (number of records in brackets), macro-AUROC. Means of two random subsets at 1 % and 5 %, single runs at 10 % and 25 %, three runs at 100 %; ECG-FM one run at 1 % and 5 %, two at 10 % and 25 %.
 
 <!-- table:labeleff -->
 
 ![Label efficiency of models trained on a fraction of PTB-XL: in distribution, on the raw CODE-15% fold and on the same fold with aligned input.](../figures/label_efficiency.png){width=100%}
 
-In distribution the advantage of pretraining is large at 1 % of the labels and gone at 5 %. With 174 labelled records ECGFounder reaches 0.948 and ECG-JEPA 0.964, against 0.827 for S4 and 0.855 for Net-1D. From 871 records on, every model is at 0.96 or above. Not every FM is label-efficient: ECG-CPC, pretrained on the same data as ECGFounder but without labels, behaves like a model trained from scratch at 1 % (0.827) and matches ECGFounder from 5 % on. The same holds on Georgia (1 %: ECGFounder 0.925, ECG-JEPA 0.939, others 0.73–0.80).
+In distribution the advantage of pretraining is large at 1 % of the labels and gone at 5 %. With 174 labelled records ECGFounder reaches 0.948 and ECG-JEPA 0.964, against 0.827 for S4 and 0.855 for Net-1D. From 871 records on, every model is at 0.96 or above. Not every FM is label-efficient: ECG-CPC, pretrained on the same data as ECGFounder but without labels, behaves like a model trained from scratch at 1 % (0.827) and matches ECGFounder from 5 % on. The same holds on Georgia (1 %: ECGFounder 0.925, ECG-JEPA 0.939, others 0.73–0.80). ECG-FM is label-efficient as well (0.943 at 1 %), and on CODE-15%, where alignment makes no difference to it, it scores 0.937–0.963 with reduced labels; its two runs at 25 % give 0.934 and 0.965, a reminder of how far single runs can lie apart under transfer.
 
-The curves on raw CODE-15% input suggest that the advantage of FMs under shift grows as labels become scarce: at 5 % of the labels ECGFounder leads the better from-scratch model by 0.22. Those numbers were measured on the offset. Evaluated on aligned input (third part of Table 11), the same checkpoints give a different picture. At 1 % every model scores on CODE-15% what it scores on PTB-XL (differences between −0.017 and +0.003), and the lead of ECGFounder over the better from-scratch model is 0.090, against 0.093 in distribution. Between 5 % and 25 % a small cost of transfer remains for the models trained from scratch: ECGFounder leads by 0.031, 0.027 and 0.014 at 5, 10 and 25 %, against 0.012, 0.006 and 0.004 in distribution, and by 0.002 with all labels. The label efficiency of the pretrained models therefore carries over to another dataset unchanged, and about nine tenths of its apparent growth under shift was the artefact.
+The curves on raw CODE-15% input suggest that the advantage of FMs under shift grows as labels become scarce: at 5 % of the labels ECGFounder leads the better from-scratch model by 0.22. Those numbers were measured on the offset. Evaluated on aligned input (third part of Table 12), the same checkpoints give a different picture. At 1 % every model scores on CODE-15% what it scores on PTB-XL (differences between −0.017 and +0.003), and the lead of ECGFounder over the better from-scratch model is 0.090, against 0.093 in distribution. Between 5 % and 25 % a small cost of transfer remains for the models trained from scratch: ECGFounder leads by 0.031, 0.027 and 0.014 at 5, 10 and 25 %, against 0.012, 0.006 and 0.004 in distribution, and by 0.002 with all labels. The label efficiency of the pretrained models therefore carries over to another dataset unchanged, and about nine tenths of its apparent growth under shift was the artefact.
 
 # 7 Discussion
 
@@ -258,7 +281,7 @@ The curves on raw CODE-15% input suggest that the advantage of FMs under shift g
 
 **In-distribution metrics cannot certify a model.** The Chagas models have good AUROC, tight confidence intervals, good calibration and no age or sex disparity on their own test fold, and have learned the recording format. Only a test set recorded elsewhere exposed it.
 
-**Limitations.** The six shared labels are rhythm and conduction diagnoses on which all models exceed 0.98 in distribution; labels that depend on fine morphology might show real differences between populations. The aligned results apply a transformation at test time to models trained on raw input; models trained with centred input are evaluated only for Chagas. Most cells outside the headline results are single runs. CODE-15% training uses a tenth of the data. Two FMs have seen several target datasets in pretraining. Three datasets are incomplete (Section 2.5).
+**Limitations.** The six shared labels are rhythm and conduction diagnoses on which all models exceed 0.98 in distribution; labels that depend on fine morphology might show real differences between populations. The aligned results apply a transformation at test time to models trained on raw input; models trained with centred input are evaluated only for Chagas. Most cells outside the headline results are single runs or pairs of runs, and Section 2.5 shows how much a further run can change them. CODE-15% training uses a tenth of the data. Two FMs have seen several target datasets in pretraining.
 
 # 8 Conclusion
 
@@ -298,7 +321,7 @@ All changes are applied by `src/patch_upstream.py`, which fails if the upstream 
 
 - Additional tasks: the six shared labels for every dataset, Chongqing acute coronary syndrome, three Chagas designs; reduced-label training.
 - CPSC2018: the released branch reads a column `labels` that the preprocessing does not write; it now uses the same filtered label column as Georgia and CPSC-Extra (9 classes).
-- Ningbo: the number of classes is read from the label file instead of the constant 68 (66 classes pass the minimum-count filter in the incomplete copy used here).
+- Ningbo: the number of classes is read from the label file instead of a constant (68 in the released code, which is also what the complete data give).
 - ECG-CPC: placeholder data path in the model configuration replaced.
 - Macro-AUROC across datasets: labels without positive test records are excluded from the average.
 - ECG-FM: wrapper restored from the commented-out upstream code, loaded only when requested; one syntax change for Python 3.9.
