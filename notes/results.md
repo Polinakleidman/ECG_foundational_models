@@ -92,7 +92,9 @@ ECG-CPC, ECGFounder and ECG-JEPA lose at most 0.008 against fine-tuning on every
 | ECGFounder | 0.813 | 0.814, 0.812, 0.814 | 0.554 |
 | Net-1D | 0.808 | 0.808, 0.805, 0.810 | 0.552 |
 
-ECG-FM now has five runs; the best-validation checkpoints of the first three are at epochs 3, 2 and 1 (counted from 0).
+ECG-FM now has five runs; the best-validation checkpoints of the first three are at epochs 3, 2 and 1 (counted from 0). Paired bootstrap over the 946 test patients (`notes/paired_2026-12-05.csv`, full tables in `notes/paired_2026-12-05.md`; 2000 resamples, each model averaged over its runs): ECG-FM is ahead of every other model, +0.015 [+0.003, +0.029] over ECG-CPC, +0.020 over ECG-JEPA, +0.025 [+0.013, +0.038] over S4, +0.034 over ECGFounder, +0.039 over Net-1D. The statement made after the first ECG-FM run, that it is not over-confident on unstable angina, does not survive the repetitions: ECE on that label is 0.09, 0.33, 0.25, 0.37, 0.38 in the five runs (other models 0.26–0.40). Its sex gap is smaller than that of the others (−0.01 to +0.02 against +0.02 to +0.07).
+
+Other changes in the paired comparison against 2026-12-04: on CODE-15% with the crop mean removed ECG-JEPA is no longer separable from ECG-FM (+0.006 [−0.001, +0.014], three ECG-FM runs), so ECG-FM is separable from no model there; PTB-XL all statements: ECG-FM (five runs) is 0.018 [0.011, 0.025] below S4 and not separable from Net-1D (+0.003 [−0.004, +0.009]).
 
 ### Label efficiency, ECG-FM added
 
