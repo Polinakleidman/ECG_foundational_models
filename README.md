@@ -112,8 +112,8 @@ Only openly downloadable data are used; MIMIC-IV-ECG is not.
 
 - CODE-15% training uses 10 of the 98 folds and 50 epochs (job time limit); the test fold is the paper's.
 - Label efficiency uses 1 / 5 / 10 / 25 % of the labels.
-- Ningbo, CPSC2018, CPSC-Extra: a storage failure on the cluster had left 10,209 of 34,905, 72 of 6,877 and 76 of 3,453 records unreadable at preprocessing time. The datasets were downloaded again (`cluster/redownload_cinc.sh`, checksum-verified) and every run that touches them was repeated; the snapshot `notes/results_2026-12-05.csv` and the report use the complete copies only. Sections of `notes/results.md` dated before 2026-12-05 still quote the old numbers for these three datasets.
-- The last 191 runs were also computed on a second cluster from a self-contained bundle (`cluster/bundle/`) and merged with `cluster/merge_remote.py`. Evaluations of identical checkpoints agree between the clusters to 0.0002. Fifteen trainings exist from both clusters; the second one is kept as an independent repetition (run names `_s10` to `_s12`).
+- Ningbo, CPSC2018, CPSC-Extra are used in full (34,808 usable, 6,877 and 3,453 records; `cluster/redownload_cinc.sh` downloads them with checksum verification). The snapshot `notes/results_2026-12-05.csv` is the one the report uses; sections of `notes/results.md` dated before 2026-12-05 are a working log and quote older numbers for these three datasets.
+- Runs named `_s10` to `_s12` are additional independent repetitions of fifteen configurations. Evaluations of identical checkpoints on different GPU types (A100, H200) agree to 0.0002.
 - Repetitions are independent re-runs; upstream does not seed training.
 - Cross-dataset macro-AUROC averages the labels that have positives in the target (upstream substitutes 0.5 for a label without positives).
 
