@@ -87,7 +87,7 @@ Two things happened during the project that a reader should know. First, a stora
 
 **Variation between repetitions.** Fifteen trainings ended up being run on both clusters, which gives an independent second run for cells that otherwise have one. On their own test fold the two runs differ by a median of 0.002 macro-AUROC and by at most 0.010, with one exception (a Chagas model, 0.050). Evaluated on another dataset, the same pairs of models differ by a median of 0.003, in 13 of 36 cases by more than 0.01, and by up to 0.074. Where both runs exist the tables show their mean. For the remaining single-run cells, a difference of 0.01 in distribution or 0.03 under transfer is within what a second run would change.
 
-In total the study comprises 905 runs (207 trainings, the rest evaluations of stored checkpoints) on single A100 GPUs.
+In total the study comprises 905 runs (207 trainings, the rest evaluations of stored checkpoints) each on a single GPU: NVIDIA A100 on the first cluster and H200 on the second.
 
 # 3 Reproduction
 
